@@ -123,22 +123,24 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
 .panel label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
 .panel input{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-#secret{font-size:28px;font-weight:800;letter-spacing:.3em;text-transform:uppercase;text-align:center}
+#secret{font-size:26px;font-weight:800;letter-spacing:.3em;text-transform:uppercase;text-align:center;padding:8px 12px;height:54px}
+#secret::placeholder{font-size:16px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--mute)}
+.setp{padding:12px;margin-top:10px}.setp .two{display:grid;gap:8px;margin-top:8px}.setp .two input{padding:10px 12px}
+.setp .stars{margin:6px 0 0;min-height:0;text-align:center;font-size:14px}.setp .stars:empty,.setp .err:empty{display:none}
+.setp .btns{margin-top:10px}#setBtn{display:flex;align-items:center;justify-content:center;gap:4px;font-size:17px}#setBtn .sav{width:30px;height:30px;border:2px solid rgba(255,255,255,.7)}
+#suggest{flex:none}
+.result.slim .mini{display:none}.result.slim{padding:8px 12px}.result.slim .rw{font-size:20px;display:inline}.result.slim .rs{display:inline;margin-left:8px;font-size:13px}.result.slim .rl{line-height:28px;font-size:14px}.result.slim .rq{margin-top:0}
 .btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .pri{background:var(--coral);color:var(--onhit);font-weight:600;padding:0 18px;flex:1}
 .sec{background:var(--soft);color:var(--ink);padding:0 14px}
 .err{color:var(--coral);font-size:14px;min-height:1.5em;margin:6px 0 0}
 </style>
-  <section id="setView" class="panel hidden">
-    <label for="secret">Your secret word (5 letters)</label>
-    <input id="secret" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text">
-    <label for="clueIn">Clue (optional)</label>
-    <input id="clueIn" maxlength="60" placeholder="e.g. something in the kitchen">
-    <label for="msgIn">Message to go with it (optional)</label>
-    <input id="msgIn" maxlength="80" placeholder="e.g. good luck with this one">
+  <section id="setView" class="panel setp hidden">
+    <input id="secret" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" placeholder="Type a 5-letter word" aria-label="Your word for the other player">
     <p class="stars" id="setStars"></p>
+    <div class="two"><input id="clueIn" maxlength="60" placeholder="Hint (optional)" aria-label="Hint"><input id="msgIn" maxlength="80" placeholder="Message (optional)" aria-label="Message"></div>
     <p class="err" id="setErr"></p>
-    <div class="btns"><button class="sec" id="suggest">Suggest a word</button><button class="pri" id="setBtn">Send it to <span id="oppName">Steph</span></button></div>
+    <div class="btns"><button class="sec" id="suggest">Suggest</button><button class="pri" id="setBtn"><img class="sav" id="oppAv" alt="">Send</button></div>
   </section>
 
 <style>
@@ -291,14 +293,14 @@ function render(){
   const last=rounds[rounds.length-1];
   $('roundLbl').textContent='R'+(last?(last.status==='playing'?last.n:last.n+1):1);
   ['playView','setView','clue','bub','replyView','result'].forEach(id=>$(id).classList.add('hidden'));document.body.classList.remove('guessing');$('status').classList.remove('wait');
-  const opp=other(me);$('oppName').textContent=NAMES[opp];
+  const opp=other(me);$('oppAv').src=av(opp);$('oppAv').alt=NAMES[opp];$('setBtn').setAttribute('aria-label','Send to '+NAMES[opp]);$('status').classList.remove('hidden');$('result').classList.remove('slim');
   if(!last||last.status!=='playing'){
     const setter=last?other(last.setter):null;$('status').classList.add('wait');
     if(last){const g=other(last.setter),w=dec(last.code),x=pts(last),sv=stars(w);
       $('result').innerHTML=mini(last)+'<div><div class="rw">'+esc(w)+'</div><div class="rs">'+starTxt(sv)+'</div><div class="rl"><img class="sav" src="'+av(g,last.status==='won'?'cheer':'sad')+'" alt="'+NAMES[g]+'"><span>'+(last.status==='won'?'Solved in <b>'+last.guesses.length+'</b>':'<b>Missed</b>')+' · <b>+'+x.p+'</b>'+(x.to!==g?' to '+NAMES[x.to]:'')+'</span></div>'+(last.reply?'<div class="rq">“'+esc(last.reply)+'”</div>':'')+'</div>';
       $('result').classList.remove('hidden');
       if(g===me&&!last.reply){$('replyView').classList.remove('hidden');$('replyTo').textContent=NAMES[last.setter]}}
-    if(!setter||setter===me){$('status').textContent='Your turn to pick a word';$('setView').classList.remove('hidden')}
+    if(!setter||setter===me){$('status').classList.remove('wait');$('status').classList.add('hidden');$('result').classList.add('slim');$('setView').classList.remove('hidden')}
     else{$('status').innerHTML='<img class="sav" src="'+av(setter)+'" alt="'+NAMES[setter]+'">is picking a word…'}
   }else{
     const guesser=other(last.setter);
@@ -346,7 +348,7 @@ $('suggest').addEventListener('click',()=>{$('secret').value=COMMON[Math.floor(M
 $('quick').addEventListener('click',e=>{if(e.target.classList.contains('chip'))$('replyIn').value=e.target.textContent});
 $('replyBtn').addEventListener('click',async()=>{const last=rounds[rounds.length-1],v=$('replyIn').value.trim().slice(0,80);if(!v||busy||!last)return;busy=true;
   try{await api('PATCH','?n=eq.'+last.n,{reply:v});ping(last.n);$('replyIn').value='';await load();toast('Sent')}catch(e){toast('Could not send')}busy=false});
-function showStars(){const w=$('secret').value.toLowerCase();if(w.length===5&&ALL.has(w)){const s=stars(w);$('setStars').innerHTML='Difficulty <b>'+starTxt(s)+'</b> · '+NAMES[other(me)]+' can earn up to '+6*s+', you get '+3*s+' if unsolved'}else $('setStars').textContent=''}
+function showStars(){const w=$('secret').value.toLowerCase();if(w.length===5&&ALL.has(w)){const s=stars(w);$('setStars').innerHTML='<b>'+starTxt(s)+'</b> · worth up to '+6*s+' · you get '+3*s+' if it stumps'}else $('setStars').textContent=''}
 $('secret').addEventListener('input',e=>{e.target.value=e.target.value.replace(/[^a-z]/gi,'').slice(0,5);showStars()});
 $('setBtn').addEventListener('click',async()=>{
   const w=$('secret').value.toLowerCase().trim();
