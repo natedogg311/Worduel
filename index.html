@@ -65,7 +65,7 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 <style>
 .status{margin:18px 0 12px;font-size:18px;font-weight:600;text-align:center;text-wrap:balance}
 .clue{text-align:center;color:var(--mute);margin:-6px 0 12px;font-size:15px}
-.board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;width:min(100%,330px);width:clamp(220px,calc((100dvh - 470px)*.83),min(100%,330px));margin:0 auto}
+.board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;width:min(100%,330px);width:clamp(220px,calc((100dvh - 444px)*.83),min(100%,330px));margin:0 auto}
 .row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .t{aspect-ratio:1;display:grid;place-items:center;font-size:clamp(24px,8vw,32px);font-weight:800;text-transform:uppercase;background:var(--tile);border:2px solid var(--line);border-radius:8px;transition:transform .15s}
 .t.f{border-color:var(--mute)}
@@ -74,9 +74,9 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 .t.pop{animation:pop .3s}@keyframes pop{50%{transform:scale(1.1)}}
 .row.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:9;max-width:90vw}
-.kb{margin:14px -8px 0;display:grid;gap:8px}
+.kb{margin:10px -8px 0;display:grid;gap:6px}
 .kr{display:flex;gap:5px;justify-content:center}.kr:nth-child(2){padding:0 4.5%}
-.k{flex:1;min-height:58px;padding:0;font-size:19px;border-radius:8px;touch-action:manipulation;background:light-dark(#d3dee9,#1d3a5e);color:var(--ink);font-weight:600;text-transform:uppercase}
+.k{flex:1;min-height:52px;padding:0;font-size:19px;border-radius:8px;touch-action:manipulation;background:light-dark(#d3dee9,#1d3a5e);color:var(--ink);font-weight:600;text-transform:uppercase}
 .k.w{flex:1.6;font-size:13px;font-weight:800}
 .k.hit,.k.near{color:#fff}.t.hit,.k.hit{color:var(--onhit)}.t.near,.k.near{color:var(--onnear)}
 .k:not(.hit):not(.near):not(.miss){background:var(--key);color:var(--keyink)}
