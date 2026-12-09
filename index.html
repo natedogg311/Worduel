@@ -185,6 +185,7 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
   <section class="hist" id="hist"></section>
   <p class="note" style="margin-top:28px">Game skin (changes it for both of you)</p>
   <div class="skins" id="skins"><button data-s="wolves">Wolves</button><button data-s="xmas">Christmas</button></div>
+  <p class="note"><button class="who hidden" id="testBtn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">Send me a test alert</button></p>
   <p class="note"><button class="who" id="whoBtn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">Switch player</button></p>
   <p class="note">Checks for the other player's move every few seconds. Scoring: solve points are 7 minus guesses, times the word's difficulty stars (1 to 5, revealed after the round). If a word goes unsolved, the setter gets 3 points per star.</p>
 </main>
@@ -376,7 +377,7 @@ function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,
 async function alertsUI(){const box=$('alerts');if(!me){box.classList.add('hidden');return}
   if(!canPush){if(isIOS&&!standalone){$('alertsTxt').textContent='For alerts on iPhone: tap Share, then Add to Home Screen, then open Worduel from your home screen.';$('alertsBtn').classList.add('hidden');box.classList.remove('hidden')}else box.classList.add('hidden');return}
   let on=false;try{const s=swReg&&await swReg.pushManager.getSubscription();on=!!s&&Notification.permission==='granted'&&localStorage.getItem('wd_sub_me')===me}catch(e){}
-  if(on){box.classList.add('hidden');return}
+  if(on){box.classList.add('hidden');$('testBtn').classList.remove('hidden');try{const s=await swReg.pushManager.getSubscription();if(s&&!alertsUI.synced){alertsUI.synced=1;fn({action:'sub',player:me,sub:s.toJSON()})}}catch(e){}return}
   if(Notification.permission==='denied'){$('alertsTxt').textContent='Alerts are blocked for this site. Allow notifications in your phone settings to get pings.';$('alertsBtn').classList.add('hidden')}
   else{$('alertsTxt').textContent='Get a ping when it\'s your move.';$('alertsBtn').classList.remove('hidden')}
   box.classList.remove('hidden')}
@@ -398,6 +399,7 @@ const SBS='https://vkwqmnwdzqfmgeelomek.supabase.co/rest/v1/worduel_settings';
 async function loadSkin(){try{const r=await fetch(SBS+'?key=eq.skin&select=value',{headers:{apikey:KEY}});const d=await r.json();if(d[0]&&d[0].value!==skin)applySkin(d[0].value)}catch(e){}}
 $('skins').addEventListener('click',async e=>{const s=e.target.dataset.s;if(!s||s===skin)return;applySkin(s);
   try{await fetch(SBS,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({key:'skin',value:s,updated_at:new Date().toISOString()})});toast(SKINS[s][0]+' skin on for both of you')}catch(err){toast('Could not save skin')}});
+$('testBtn').addEventListener('click',async()=>{const r=await fn({action:'test',player:me});toast(r&&r.sent?'Test alert sent':'Not signed up, tap Turn on alerts');if(!(r&&r.sent)){try{localStorage.removeItem('wd_sub_me')}catch(e){}alertsUI()}});
 let fails=0;
 async function load(){try{const d=await api('GET','?select=*&order=n');fails=0;
   if(animating)return;const sig=JSON.stringify(d);if(sig!==load.sig||!loaded){const prev=rounds[rounds.length-1];load.sig=sig;rounds=d.map(r=>({...r,guesses:r.guesses||[]}));
