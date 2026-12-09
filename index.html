@@ -83,6 +83,7 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 .k.miss{background:var(--keyout)!important;color:var(--keyoutink);box-shadow:inset 0 0 0 1px var(--keyoutline)}
 .k.w{background:var(--key);color:var(--keyink)}.k.ent{background:var(--coral)!important;color:var(--onhit)!important}.k svg{display:block;margin:auto;pointer-events:none}
 .key{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:0 0 8px;font-size:13px;color:var(--mute)}.key span{display:flex;align-items:center;gap:6px}.key i{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;color:#fff}.key i.hit{color:var(--onhit)}.key i.near{color:var(--onnear)}
+.meline{display:flex;align-items:center;justify-content:center;gap:4px;font-size:14px}.meline .sav{width:24px;height:24px;margin-right:4px}.lnk{background:none;border:0;padding:0 4px;min-height:32px;color:var(--mute);text-decoration:underline;font-size:14px;cursor:pointer}
 .note{text-align:center;color:var(--mute);font-size:14px;margin-top:12px}
 </style>
 <main class="wrap">
@@ -186,7 +187,7 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
   <p class="note" style="margin-top:28px">Game skin (changes it for both of you)</p>
   <div class="skins" id="skins"><button data-s="wolves">Wolves</button><button data-s="xmas">Christmas</button></div>
   <p class="note" id="alDiag" style="margin:20px 0 6px;font-size:14px"></p><p class="note" style="margin-top:0"><button class="who" id="testBtn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">Alerts</button></p>
-  <p class="note"><button class="who" id="whoBtn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">Switch player</button></p>
+  <p class="note meline"><img class="sav" id="meAv" alt=""><span id="meTxt">Playing as …</span> · <button class="lnk" id="whoBtn">switch</button></p>
   <p class="note">Checks for the other player's move every few seconds. Scoring: solve points are 7 minus guesses, times the word's difficulty stars (1 to 5, revealed after the round). If a word goes unsolved, the setter gets 3 points per star.</p>
 </main>
 
@@ -283,7 +284,7 @@ function renderBoard(r,showLive){const ans=dec(r.code),b=$('board');let h='';
 
 function render(){
   if(!me){$('pick').classList.remove('hidden')}
-  $('whoBtn').textContent=me?'Playing as '+NAMES[me]+' · switch':'Pick player';
+  $('meTxt').textContent=me?'Playing as '+NAMES[me]:'No player picked';try{if(me)$('meAv').src=av(me)}catch(e){}$('meAv').classList.toggle('hidden',!me);
   $('plNate').classList.toggle('me',me==='nate');$('plSteph').classList.toggle('me',me==='steph');
   const ST=stats();$('scNate').textContent=ST.nate.pts;$('scSteph').textContent=ST.steph.pts;$('lvNate').textContent=ST.nate.lv;$('lvSteph').textContent=ST.steph.lv;
   if(!loaded||!me)return;newAch(ST);
@@ -391,7 +392,7 @@ $('alertsBtn').addEventListener('click',async()=>{try{
 const SKINS={wolves:['Wolves','#0c2340'],xmas:['Christmas','#8e1820']};let skin='wolves';try{skin=localStorage.getItem('wd_skin')||'wolves'}catch(e){}
 function av(p,m){return 'av/'+p+'-'+(SKINS[skin]?skin:'wolves')+'-'+(m||'happy')+'.webp'}
 function applySkin(s){if(!SKINS[s])s='wolves';skin=s;document.documentElement.dataset.skin=s;document.querySelector('meta[name=theme-color]').content=SKINS[s][1];
-  try{localStorage.setItem('wd_skin',s)}catch(e){}document.querySelectorAll('#skins button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));$('hvNate').src=av('nate');$('hvSteph').src=av('steph');document.querySelectorAll('.pav').forEach(i=>i.src=av(i.dataset.p));
+  try{localStorage.setItem('wd_skin',s)}catch(e){}document.querySelectorAll('#skins button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));if(me)$('meAv').src=av(me);$('hvNate').src=av('nate');$('hvSteph').src=av('steph');document.querySelectorAll('.pav').forEach(i=>i.src=av(i.dataset.p));
   for(const p of ['nate','steph'])for(const m of ['cheer','sad']){const i=new Image();i.src=av(p,m)}
   if(loaded)render()}
 applySkin(skin);
