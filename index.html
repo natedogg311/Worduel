@@ -65,7 +65,7 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 <style>
 .status{margin:18px 0 12px;font-size:18px;font-weight:600;text-align:center;text-wrap:balance}
 .clue{text-align:center;color:var(--mute);margin:-6px 0 12px;font-size:15px}
-.board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;width:min(100%,330px);margin:0 auto}
+.board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;width:min(100%,330px);width:clamp(220px,calc((100dvh - 470px)*.83),min(100%,330px));margin:0 auto}
 .row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .t{aspect-ratio:1;display:grid;place-items:center;font-size:clamp(24px,8vw,32px);font-weight:800;text-transform:uppercase;background:var(--tile);border:2px solid var(--line);border-radius:8px;transition:transform .15s}
 .t.f{border-color:var(--mute)}
@@ -74,10 +74,10 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 .t.pop{animation:pop .3s}@keyframes pop{50%{transform:scale(1.1)}}
 .row.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:9;max-width:90vw}
-.kb{margin:18px auto 0;display:grid;gap:7px;width:min(100%,500px)}
-.kr{display:flex;gap:5px;justify-content:center}
-.k{flex:1;max-width:44px;min-height:54px;padding:0;background:light-dark(#d3dee9,#1d3a5e);color:var(--ink);font-weight:600;text-transform:uppercase}
-.k.w{max-width:70px;flex:1.5;font-size:13px}
+.kb{margin:14px -8px 0;display:grid;gap:8px}
+.kr{display:flex;gap:5px;justify-content:center}.kr:nth-child(2){padding:0 4.5%}
+.k{flex:1;min-height:58px;padding:0;font-size:19px;border-radius:8px;touch-action:manipulation;background:light-dark(#d3dee9,#1d3a5e);color:var(--ink);font-weight:600;text-transform:uppercase}
+.k.w{flex:1.6;font-size:13px;font-weight:800}
 .k.hit,.k.near{color:#fff}.t.hit,.k.hit{color:var(--onhit)}.t.near,.k.near{color:var(--onnear)}
 .k:not(.hit):not(.near):not(.miss){background:var(--key);color:var(--keyink)}
 .k.miss{background:var(--keyout)!important;color:var(--keyoutink);box-shadow:inset 0 0 0 1px var(--keyoutline)}
@@ -87,7 +87,7 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 </style>
 <main class="wrap">
 <style>.alerts{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:14px}
-.alerts button{background:var(--hit);color:var(--onhit);font-weight:600;padding:0 14px;white-space:nowrap}</style>
+.guessing .alerts{display:none!important}.alerts button{background:var(--hit);color:var(--onhit);font-weight:600;padding:0 14px;white-space:nowrap}</style>
   <div class="alerts hidden" id="alerts"><span id="alertsTxt">Get a ping when it's your move.</span><button id="alertsBtn">Turn on alerts</button></div>
 <style>
 .result{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:14px}
@@ -252,7 +252,7 @@ function render(){
     '<div class="chips">'+ACH.map(a=>'<span class="chip '+(s.a.has(a[0])?'on':'off')+'" title="'+esc(a[2])+'" style="display:inline-flex;align-items:center">'+esc(a[1])+'</span>').join('')+'</div></div>'}).join('');
   const last=rounds[rounds.length-1];
   $('roundLbl').textContent='R'+(last?(last.status==='playing'?last.n:last.n+1):1);
-  ['playView','setView','clue','bub','replyView','result'].forEach(id=>$(id).classList.add('hidden'));$('status').classList.remove('wait');
+  ['playView','setView','clue','bub','replyView','result'].forEach(id=>$(id).classList.add('hidden'));document.body.classList.remove('guessing');$('status').classList.remove('wait');
   const opp=other(me);$('oppName').textContent=NAMES[opp];
   if(!last||last.status!=='playing'){
     const setter=last?other(last.setter):null;$('status').classList.add('wait');
@@ -266,7 +266,7 @@ function render(){
     const guesser=other(last.setter);
     if(last.msg||last.clue)bubble(last.msg,last.setter,last.clue);
     $('playView').classList.remove('hidden');
-    if(guesser===me){const left=6-last.guesses.length;$('status').classList.add('wait');$('status').innerHTML='<img class="sav" src="'+av(last.setter)+'" alt="'+NAMES[last.setter]+'">Your guess · '+left+(left===1?' try':' tries')+' left';renderBoard(last,true);$('playNote').textContent=''}
+    if(guesser===me){document.body.classList.add('guessing');const left=6-last.guesses.length;$('status').classList.add('wait');$('status').innerHTML='<img class="sav" src="'+av(last.setter)+'" alt="'+NAMES[last.setter]+'">Your guess · '+left+(left===1?' try':' tries')+' left';renderBoard(last,true);$('playNote').textContent=''}
     else{const w=dec(last.code);$('status').classList.add('wait');$('status').innerHTML='<img class="sav" src="'+av(guesser)+'" alt="'+NAMES[guesser]+'">is guessing '+esc(w.toUpperCase())+' · '+(last.guesses.length===5?'last guess!':(6-last.guesses.length)+' tries left');renderBoard(last,false);$('playNote').textContent=last.guesses.length?'Watching live':'No guesses yet'}
   }
   const done=rounds.filter(r=>r.status!=='playing').slice().reverse();
