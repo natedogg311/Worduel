@@ -140,6 +140,18 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 .hi .m{display:block;color:var(--mute);font-size:14px}
 .pl .lvl{display:none}
 </style>
+<style>
+.opp{margin-top:28px}.opp h2,.hist h2{font-size:18px;margin:0 0 8px}
+.mini{display:grid;gap:4px;width:min(100%,200px)}
+.mini .mr{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.mini i{aspect-ratio:1;display:grid;place-items:center;border-radius:5px;font-style:normal;font-weight:800;font-size:15px;text-transform:uppercase;color:#fff}
+.mini i.hit{color:#0c2340}
+.oppw{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.hist details{border-top:1px solid var(--line)}.hist details .hi{border-top:0}
+.hist summary{list-style:none;cursor:pointer}.hist summary::-webkit-details-marker{display:none}
+.hist details[open] summary .hi{padding-bottom:6px}.hist details .mini{margin:0 0 12px}
+</style>
+  <section class="opp hidden" id="opp"></section>
   <section class="trophy" id="trophy"></section>
   <section class="hist" id="hist"></section>
   <p class="note"><button class="who" id="whoBtn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">Switch player</button></p>
@@ -174,9 +186,9 @@ function toast(m){const t=document.createElement('div');t.className='toast';t.te
 const LEVELS=[[0,'Pup'],[40,'Prowler'],[120,'Hunter'],[250,'Alpha'],[450,'Timberwolf'],[750,'Legend of the North']];
 const ACH=[['hole','Hole in One','Solve on the first guess'],['sharp','Sharpshooter','Solve in 2'],['clutch','Clutch','Solve on the last guess'],['stump','Stumper','Your word goes unsolved'],['smith','Wordsmith','Set a 5-star word'],['streak','Hot Streak','3 solves in a row'],['pack','Pack Leader','10 solves'],['mara','Marathon','Play 25 rounds']];
 function pts(r){const s=stars(dec(r.code));return r.status==='won'?{to:other(r.setter),p:(7-r.guesses.length)*s}:r.status==='lost'?{to:r.setter,p:3*s}:{to:null,p:0}}
-function stats(){const o={};for(const p of ['nate','steph'])o[p]={pts:0,solves:0,tries:0,played:0,run:0,best:0,a:new Set()};
+function stats(){const o={};for(const p of ['nate','steph'])o[p]={pts:0,solves:0,tries:0,gr:0,played:0,run:0,best:0,a:new Set()};
   for(const r of rounds){if(r.status==='playing')continue;const g=other(r.setter),x=pts(r),G=o[g],S=o[r.setter],n=r.guesses.length;
-    if(x.to)o[x.to].pts+=x.p;G.played++;S.played++;G.tries+=n;
+    if(x.to)o[x.to].pts+=x.p;G.played++;S.played++;G.tries+=n;G.gr++;
     if(r.status==='won'){G.solves++;G.run++;G.best=Math.max(G.best,G.run);if(n===1)G.a.add('hole');if(n===2)G.a.add('sharp');if(n===6)G.a.add('clutch')}else{G.run=0;S.a.add('stump')}
     if(stars(dec(r.code))===5)S.a.add('smith')}
   for(const p in o){const s=o[p];if(s.best>=3)s.a.add('streak');if(s.solves>=10)s.a.add('pack');if(s.played>=25)s.a.add('mara');
@@ -207,7 +219,7 @@ function render(){
   if(!loaded||!me)return;newAch(ST);
   $('trophy').innerHTML=['nate','steph'].map(p=>{const s=ST[p],pct=s.next?Math.round(100*(s.pts-s.base)/(s.next[0]-s.base)):100;
     return '<div class="tc"><h3>'+NAMES[p]+'</h3><div class="lv">'+esc(s.lv)+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="note" style="margin:0;text-align:left">'+(s.next?(s.next[0]-s.pts)+' pts to '+esc(s.next[1]):'Top level')+'</div>'+
-    '<div class="st"><div><b>'+s.solves+'</b><span>solves</span></div><div><b>'+(s.solves||s.played?(s.tries/Math.max(1,ST[p].played-0)).toFixed(1):'–')+'</b><span>avg tries</span></div><div><b>'+s.best+'</b><span>best streak</span></div></div>'+
+    '<div class="st"><div><b>'+s.solves+'</b><span>solves</span></div><div><b>'+(s.gr?(s.tries/s.gr).toFixed(1):'–')+'</b><span>avg tries</span></div><div><b>'+s.best+'</b><span>best streak</span></div></div>'+
     '<div class="chips">'+ACH.map(a=>'<span class="chip '+(s.a.has(a[0])?'on':'off')+'" title="'+esc(a[2])+'" style="display:inline-flex;align-items:center">'+esc(a[1])+'</span>').join('')+'</div></div>'}).join('');
   const last=rounds[rounds.length-1];
   $('roundLbl').textContent='R'+(last?(last.status==='playing'?last.n:last.n+1):1);
@@ -231,9 +243,12 @@ function render(){
     else{$('status').textContent=NAMES[guesser]+' is guessing your word, '+dec(last.code).toUpperCase()+' ('+stars(dec(last.code))+' stars). '+(last.guesses.length===5?'Last guess!':'');renderBoard(last,false);$('playNote').textContent=last.guesses.length?'Watching live':'No guesses yet'}
   }
   const done=rounds.filter(r=>r.status!=='playing').slice().reverse();
-  $('hist').innerHTML=done.length?'<h2>History</h2>'+done.map(r=>{const g=other(r.setter);
+  const oppR=done.find(r=>other(r.setter)===opp),shownTop=last&&last.status!=='playing'&&last===oppR;
+  if(oppR&&!shownTop){const w=dec(oppR.code),x=pts(oppR);$('opp').innerHTML='<h2>'+NAMES[opp]+'\'s last round</h2><div class="oppw">'+mini(oppR)+'<div><b style="text-transform:uppercase;letter-spacing:.08em">'+esc(w)+'</b> '+starTxt(stars(w))+'<br>'+(oppR.status==='won'?'Solved in '+oppR.guesses.length:'Missed it')+', +'+x.p+' '+NAMES[x.to]+'</div></div>';$('opp').classList.remove('hidden')}else $('opp').classList.add('hidden');
+  $('hist').innerHTML=done.length?'<h2>History</h2><p class="note" style="text-align:left;margin:-4px 0 6px">Tap a round to see the guesses.</p>'+done.map(r=>{const g=other(r.setter);
     const x=pts(r),w=dec(r.code),m=[r.msg&&NAMES[r.setter]+': '+r.msg,r.reply&&NAMES[g]+': '+r.reply].filter(Boolean).join(' · ');
-    return '<div class="hi"><span>'+NAMES[g]+' vs <b>'+esc(w)+'</b> '+starTxt(stars(w))+(m?'<span class="m">'+esc(m)+'</span>':'')+'</span><span>'+(r.status==='won'?r.guesses.length+'/6':'missed')+', +'+x.p+' '+NAMES[x.to]+'</span></div>'}).join(''):''}
+    return '<details><summary><div class="hi"><span>'+NAMES[g]+' vs <b>'+esc(w)+'</b> '+starTxt(stars(w))+(m?'<span class="m">'+esc(m)+'</span>':'')+'</span><span>'+(r.status==='won'?r.guesses.length+'/6':'missed')+', +'+x.p+' '+NAMES[x.to]+'</span></div></summary>'+mini(r)+'</details>'}).join(''):''}
+function mini(r){const a=dec(r.code);return '<div class="mini">'+r.guesses.map(g=>{const s=score(g,a);return '<div class="mr">'+[...g].map((c,i)=>'<i class="'+s[i]+'">'+esc(c)+'</i>').join('')+'</div>'}).join('')+'</div>'}
 function bubble(s){$('bub').textContent=s;$('bub').classList.remove('hidden')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
