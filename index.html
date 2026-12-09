@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Worduel">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Worduel</title>
+<script>try{var s=localStorage.getItem("wd_skin");if(s)document.documentElement.dataset.skin=s}catch(e){}</script>
 <meta name="claude:search" content="Worduel: a two-player word guessing duel played in turns. One player sets a secret five-letter word with an optional clue, the other gets six tries to guess it with colored tile feedback, then the roles swap. Keeps a running score and history, like a head-to-head Wordle.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
@@ -17,7 +18,8 @@
    PICTURE: the 6x5 board itself, large, under an aurora header
    COLOUR and TYPE: midnight blue, lake blue, aurora green, moonlight grey; Lexend throughout
    LAYOUT: one column, max 520px, scoreboard strip, board, keyboard, history */
-:root{color-scheme:light dark;--bg:light-dark(#eaf1f7,#07172b);--felt:#0c2340;--card:light-dark(#ffffff,#102a48);--ink:light-dark(#0c2340,#eef4f8);--mute:light-dark(#566a80,#9ea2a2);--line:light-dark(#c9d6e2,#22416a);--hit:#78be20;--near:#236192;--miss:light-dark(#8a9196,#3a4a5c);--coral:#78be20;--tile:light-dark(#ffffff,#0f2744)}
+:root{color-scheme:light dark;--bg:light-dark(#eaf1f7,#07172b);--felt:#0c2340;--card:light-dark(#ffffff,#102a48);--ink:light-dark(#0c2340,#eef4f8);--mute:light-dark(#566a80,#9ea2a2);--line:light-dark(#c9d6e2,#22416a);--hit:#78be20;--near:#236192;--miss:light-dark(#8a9196,#3a4a5c);--coral:#78be20;--tile:light-dark(#ffffff,#0f2744);--soft:light-dark(#d9e4ee,#1d3a5e);--onhit:#0c2340;--onnear:#fff;--acc:#78be20;--acc-rgb:120,190,32;--key:light-dark(#c4d6e8,#b4c6d8);--keyink:#0c2340;--keyout:light-dark(#eef2f5,#091729);--keyoutink:light-dark(#b3bcc4,#41526a);--keyoutline:light-dark(#dde3e8,#1a2d47);--hdr:radial-gradient(120% 90% at 80% -20%,rgba(120,190,32,.55),transparent 60%),radial-gradient(90% 80% at 10% -30%,rgba(35,97,146,.9),transparent 70%),#0c2340}
+:root[data-skin=xmas]{--bg:light-dark(#fbf3ea,#1a0b0d);--card:light-dark(#ffffff,#2a1316);--ink:light-dark(#3b0d11,#f8ece4);--mute:light-dark(#7d5b55,#c4a8a0);--line:light-dark(#ecd6c8,#4b2a2d);--hit:#1e8a4c;--near:#e5a823;--miss:light-dark(#9b8f8a,#4a3a3b);--coral:#c8232c;--tile:light-dark(#ffffff,#2a1316);--soft:light-dark(#f3e1d6,#43242a);--onhit:#fff;--onnear:#3b0d11;--acc:#f5c542;--acc-rgb:245,197,66;--key:light-dark(#f1ddd1,#ecd8cb);--keyink:#3b0d11;--keyout:light-dark(#f8efe9,#160a0b);--keyoutink:light-dark(#cdbdb6,#55393b);--keyoutline:light-dark(#efe2da,#33191c);--hdr:radial-gradient(100% 80% at 85% -10%,rgba(245,197,66,.35),transparent 60%),radial-gradient(90% 90% at 0% 0%,rgba(30,138,76,.45),transparent 70%),linear-gradient(#a01c24,#6e1016)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip}
@@ -29,17 +31,24 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hit);outline-of
 </style></head><body>
 
 <style>
-.top{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 80% -20%,rgba(120,190,32,.55),transparent 60%),radial-gradient(90% 80% at 10% -30%,rgba(35,97,146,.9),transparent 70%),#0c2340;color:#fff;padding:10px max(4vw,12px) 20px}
+.top{position:relative;overflow:hidden;background:var(--hdr);color:#fff;padding:10px max(4vw,12px) 20px}
 .top .wrap{position:relative;z-index:1}
-.pines{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:16px;fill:var(--bg)}
-h1 span{color:#78be20}
+.pines,.snowedge{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:16px;fill:var(--bg)}
+.lights{position:absolute;left:0;right:0;top:0;width:100%;height:26px;z-index:2}
+.bulb{animation:tw 1.6s ease-in-out infinite alternate}@keyframes tw{from{opacity:1}to{opacity:.45}}
+.snow{position:absolute;inset:0;pointer-events:none}.snow i{position:absolute;top:-8px;border-radius:50%;background:#fff;opacity:.85;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110px) translateX(12px)}}
+.lights,.snow,.snowedge{display:none}
+[data-skin=xmas] .lights,[data-skin=xmas] .snow,[data-skin=xmas] .snowedge{display:block}[data-skin=xmas] .pines{display:none}
+[data-skin=xmas] .top{padding-top:26px}
+h1 span{color:var(--acc)}
 .top .wrap{padding-bottom:0}
 .tr{display:flex;align-items:center;justify-content:space-between;gap:10px}
 h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 .who{background:rgba(255,255,255,.14);color:#fff;padding:0 10px;font-size:13px;min-height:36px;flex:none}
 .score{display:flex;align-items:center;gap:6px;flex:none}
 .pl{background:rgba(255,255,255,.1);border-radius:10px;padding:4px 10px;display:flex;align-items:baseline;gap:6px;white-space:nowrap}
-.pl.me{background:rgba(120,190,32,.28);box-shadow:inset 0 0 0 2px #78be20}
+.pl.me{background:rgba(var(--acc-rgb),.28);box-shadow:inset 0 0 0 2px var(--acc)}
 .pl .n{font-size:13px;opacity:.85}.pl .s{font-size:20px;font-weight:800;line-height:1.2}
 .vs{opacity:.7;font-size:12px;white-space:nowrap}
 </style>
@@ -50,7 +59,7 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
     <div class="vs" id="roundLbl">R1</div>
     <div class="pl" id="plSteph"><div class="n">Steph</div><div class="s" id="scSteph">0</div><div class="lvl" id="lvSteph"></div></div>
   </div></div>
-</div><svg class="pines" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40V28l8-10 6 8 9-16 9 14 6-6 8 12 10-20 10 18 7-8 9 12 8-14 9 10 6-4 10 16 9-22 10 20 7-6 8 10 10-18 9 16 6-8 9 12 8-10 9 6 10-20 9 18 7-6 9 10 8-16 10 14 6-4 9 12 10-24 9 22 8-8 9 10 7-12 10 16 8-6 9 8 10-18 9 14 8-4 10 10 V40Z"/></svg></header>
+</div><svg class="lights" viewBox="0 0 400 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 Q14 14 28 6 Q42 2 56 6 Q70 14 84 6 Q98 2 112 6 Q126 14 140 6 Q154 2 168 6 Q182 14 196 6 Q210 2 224 6 Q238 14 252 6 Q266 2 280 6 Q294 14 308 6 Q322 2 336 6 Q350 14 364 6 Q378 2 392 6" stroke="#1d1d1d" stroke-width="1.4" fill="none"/><g transform="translate(14 11.0)"><rect x="-2.2" y="-2" width="4.4" height="3" rx="1" fill="#2b2b2b"/><ellipse cx="0" cy="5" rx="4.6" ry="6" fill="#f5c542" class="bulb" style="animation-delay:0.0s"/></g><g transform="translate(42 11.0)"><rect x="-2.2" y="-2" width="4.4" height="3" rx="1" fill="#2b2b2b"/><ellipse cx="0" cy="5" rx="4.6" ry="6" fill="#2fbf6b" class="bulb" style="animation-delay:0.4s"/></g><g transform="translate(70 11.0)"><rect x="-2.2" y="-2" width="4.4" height="3" rx="1" fill="#2b2b2b"/><ellipse cx="0" cy="5" rx="4.6" ry="6" fill="#e8343e" class="bulb" style="animation-delay:0.8s"/></g><g transform="translate(98 11.0)"><rect x="-2.2" y="-2" width="4.4" height="3" rx="1" fill="#2b2b2b"/><ellipse cx="0" cy="5" rx="4.6" ry="6" fill="#4fa3ff" class="bulb" style="animation-delay:1.2s"/></g><g transform="translate(126 11.0)"><rect x="-2.2" y="-2" width="4.4" height="3" rx="1" fill="#2b2b2b"/><ellipse cx="0" cy="5" rx="4.6" ry="6" fill="#ff9a2e" class="bulb" style="animation-delay:0.0s"/></g><g transform="translate(154 11.0)"><rect x="-2.2" y="-2" width="4.4" height="3" rx="1" fill="#2b2b2b"/><ellipse cx="0" cy="5" rx="4.6" ry="6" fill="#f5c542" class="bulb" style="animation-delay:0.4s"/></g><g transform="translate(182 11.0)"><rect x="-2.2" y="-2" width="4.4" height="3" rx="1" fill="#2b2b2b"/><ellipse cx="0" cy="5" rx="4.6" ry="6" fill="#2fbf6b" class="bulb" style="animation-delay:0.8s"/></g><g transform="translate(210 11.0)"><rect x="-2.2" y="-2" width="4.4" height="3" rx="1" fill="#2b2b2b"/><ellipse cx="0" cy="5" rx="4.6" ry="6" fill="#e8343e" class="bulb" style="animation-delay:1.2s"/></g><g transform="translate(238 11.0)"><rect x="-2.2" y="-2" width="4.4" height="3" rx="1" fill="#2b2b2b"/><ellipse cx="0" cy="5" rx="4.6" ry="6" fill="#4fa3ff" class="bulb" style="animation-delay:0.0s"/></g><g transform="translate(266 11.0)"><rect x="-2.2" y="-2" width="4.4" height="3" rx="1" fill="#2b2b2b"/><ellipse cx="0" cy="5" rx="4.6" ry="6" fill="#ff9a2e" class="bulb" style="animation-delay:0.4s"/></g><g transform="translate(294 11.0)"><rect x="-2.2" y="-2" width="4.4" height="3" rx="1" fill="#2b2b2b"/><ellipse cx="0" cy="5" rx="4.6" ry="6" fill="#f5c542" class="bulb" style="animation-delay:0.8s"/></g><g transform="translate(322 11.0)"><rect x="-2.2" y="-2" width="4.4" height="3" rx="1" fill="#2b2b2b"/><ellipse cx="0" cy="5" rx="4.6" ry="6" fill="#2fbf6b" class="bulb" style="animation-delay:1.2s"/></g><g transform="translate(350 11.0)"><rect x="-2.2" y="-2" width="4.4" height="3" rx="1" fill="#2b2b2b"/><ellipse cx="0" cy="5" rx="4.6" ry="6" fill="#e8343e" class="bulb" style="animation-delay:0.0s"/></g><g transform="translate(378 11.0)"><rect x="-2.2" y="-2" width="4.4" height="3" rx="1" fill="#2b2b2b"/><ellipse cx="0" cy="5" rx="4.6" ry="6" fill="#4fa3ff" class="bulb" style="animation-delay:0.4s"/></g></svg><div class="snow" aria-hidden="true"><i style="left:41%;animation-duration:10.7s;animation-delay:-3.9s;width:3px;height:3px"></i><i style="left:68%;animation-duration:5.6s;animation-delay:-5.8s;width:5px;height:3px"></i><i style="left:4%;animation-duration:5.5s;animation-delay:-4.2s;width:3px;height:3px"></i><i style="left:70%;animation-duration:7.5s;animation-delay:-8.3s;width:3px;height:3px"></i><i style="left:80%;animation-duration:8.8s;animation-delay:-9.5s;width:5px;height:5px"></i><i style="left:50%;animation-duration:5.3s;animation-delay:-2.2s;width:5px;height:3px"></i><i style="left:37%;animation-duration:7.5s;animation-delay:-5.4s;width:5px;height:4px"></i><i style="left:71%;animation-duration:9.9s;animation-delay:-1.8s;width:5px;height:5px"></i><i style="left:81%;animation-duration:6.1s;animation-delay:-1.0s;width:5px;height:3px"></i><i style="left:72%;animation-duration:5.4s;animation-delay:-2.1s;width:5px;height:5px"></i><i style="left:54%;animation-duration:9.7s;animation-delay:-4.7s;width:4px;height:4px"></i><i style="left:38%;animation-duration:6.5s;animation-delay:-1.8s;width:3px;height:3px"></i><i style="left:73%;animation-duration:6.8s;animation-delay:-5.0s;width:4px;height:5px"></i><i style="left:57%;animation-duration:6.7s;animation-delay:-9.8s;width:3px;height:5px"></i><i style="left:53%;animation-duration:6.0s;animation-delay:-3.4s;width:4px;height:4px"></i><i style="left:5%;animation-duration:10.8s;animation-delay:-0.8s;width:5px;height:5px"></i><i style="left:40%;animation-duration:7.0s;animation-delay:-3.5s;width:4px;height:5px"></i><i style="left:58%;animation-duration:5.4s;animation-delay:-0.9s;width:4px;height:4px"></i><i style="left:89%;animation-duration:9.0s;animation-delay:-0.6s;width:5px;height:4px"></i><i style="left:82%;animation-duration:8.5s;animation-delay:-6.8s;width:4px;height:4px"></i><i style="left:91%;animation-duration:7.3s;animation-delay:-6.7s;width:3px;height:4px"></i><i style="left:45%;animation-duration:6.0s;animation-delay:-1.2s;width:3px;height:3px"></i></div><svg class="snowedge" viewBox="0 0 400 18" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18V10c10-6 22-6 32 0s22 6 34-1 24-6 36 0 20 7 32 1 26-7 38-1 22 6 34 0 24-6 36 1 22 5 34-1 24-6 36 0 22 6 32 1 20-4 36-2V18Z"/></svg><svg class="pines" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40V28l8-10 6 8 9-16 9 14 6-6 8 12 10-20 10 18 7-8 9 12 8-14 9 10 6-4 10 16 9-22 10 20 7-6 8 10 10-18 9 16 6-8 9 12 8-10 9 6 10-20 9 18 7-6 9 10 8-16 10 14 6-4 9 12 10-24 9 22 8-8 9 10 7-12 10 16 8-6 9 8 10-18 9 14 8-4 10 10 V40Z"/></svg></header>
 
 <style>
 .status{margin:18px 0 12px;font-size:18px;font-weight:600;text-align:center;text-wrap:balance}
@@ -68,16 +77,26 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 .kr{display:flex;gap:5px;justify-content:center}
 .k{flex:1;max-width:44px;min-height:54px;padding:0;background:light-dark(#d3dee9,#1d3a5e);color:var(--ink);font-weight:600;text-transform:uppercase}
 .k.w{max-width:70px;flex:1.5;font-size:13px}
-.k.hit,.k.near{color:#fff}.t.hit,.k.hit{color:#0c2340}
-.k:not(.hit):not(.near):not(.miss){background:light-dark(#c4d6e8,#b4c6d8);color:#0c2340}
-.k.miss{background:light-dark(#eef2f5,#091729)!important;color:light-dark(#b3bcc4,#41526a);box-shadow:inset 0 0 0 1px light-dark(#dde3e8,#1a2d47)}
-.k.w{background:light-dark(#c4d6e8,#b4c6d8);color:#0c2340}
+.k.hit,.k.near{color:#fff}.t.hit,.k.hit{color:var(--onhit)}.t.near,.k.near{color:var(--onnear)}
+.k:not(.hit):not(.near):not(.miss){background:var(--key);color:var(--keyink)}
+.k.miss{background:var(--keyout)!important;color:var(--keyoutink);box-shadow:inset 0 0 0 1px var(--keyoutline)}
+.k.w{background:var(--key);color:var(--keyink)}
 .note{text-align:center;color:var(--mute);font-size:14px;margin-top:12px}
 </style>
 <main class="wrap">
 <style>.alerts{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:14px}
-.alerts button{background:var(--hit);color:#0c2340;font-weight:600;padding:0 14px;white-space:nowrap}</style>
+.alerts button{background:var(--hit);color:var(--onhit);font-weight:600;padding:0 14px;white-space:nowrap}</style>
   <div class="alerts hidden" id="alerts"><span id="alertsTxt">Get a ping when it's your move.</span><button id="alertsBtn">Turn on alerts</button></div>
+<style>
+.result{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:14px}
+.result .mini{width:120px;flex:none}.result .mini i{font-size:11px;border-radius:4px}
+.rw{font-size:30px;font-weight:800;letter-spacing:.08em;line-height:1.1;text-transform:uppercase}
+.rs{color:var(--near);letter-spacing:.1em;font-size:15px}.rl{font-size:15px;color:var(--mute);margin-top:2px}.rl b{color:var(--ink)}
+.status.wait{font-size:14px;font-weight:600;display:table;margin:12px auto;padding:6px 14px;border-radius:20px;background:var(--soft)}
+.skins{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.skins button{background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0 14px;font-size:14px}
+.skins button.on{background:var(--coral);color:var(--onhit);border-color:transparent;font-weight:600}
+</style>
+  <section class="result hidden" id="result"></section>
   <p class="status" id="status" style="margin-top:12px">Loading the game…</p>
   <p class="clue hidden" id="clue"></p>
 
@@ -99,8 +118,8 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 .panel input{width:100%;font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 #secret{font-size:28px;font-weight:800;letter-spacing:.3em;text-transform:uppercase;text-align:center}
 .btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
-.pri{background:var(--coral);color:#0c2340;font-weight:600;padding:0 18px;flex:1}
-.sec{background:light-dark(#d9e4ee,#1d3a5e);color:var(--ink);padding:0 14px}
+.pri{background:var(--coral);color:var(--onhit);font-weight:600;padding:0 18px;flex:1}
+.sec{background:var(--soft);color:var(--ink);padding:0 14px}
 .err{color:var(--coral);font-size:14px;min-height:1.5em;margin:6px 0 0}
 </style>
   <section id="setView" class="panel hidden">
@@ -130,8 +149,8 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 .stars{margin:12px 0 0;font-size:15px;color:var(--mute);min-height:1.5em}.stars b{color:var(--hit);letter-spacing:.1em}
 .bub{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--hit);border-radius:12px;padding:10px 14px;margin:0 auto 14px;max-width:420px;font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.chip{min-height:36px;padding:0 12px;font-size:14px;background:light-dark(#d9e4ee,#1d3a5e);color:var(--ink);border-radius:18px}
-.chip.on{background:var(--hit);color:#0c2340;font-weight:600}.chip.off{opacity:.4}
+.chip{min-height:36px;padding:0 12px;font-size:14px;background:var(--soft);color:var(--ink);border-radius:18px}
+.chip.on{background:var(--hit);color:var(--onhit);font-weight:600}.chip.off{opacity:.4}
 .trophy{margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .tc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 .tc h3{margin:0;font-size:18px}.lv{color:var(--hit);font-weight:600;font-size:14px}
@@ -145,7 +164,7 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 .mini{display:grid;gap:4px;width:min(100%,200px)}
 .mini .mr{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
 .mini i{aspect-ratio:1;display:grid;place-items:center;border-radius:5px;font-style:normal;font-weight:800;font-size:15px;text-transform:uppercase;color:#fff}
-.mini i.hit{color:#0c2340}
+.mini i.hit{color:var(--onhit)}.mini i.near{color:var(--onnear)}
 .oppw{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .hist details{border-top:1px solid var(--line)}.hist details .hi{border-top:0}
 .hist summary{list-style:none;cursor:pointer}.hist summary::-webkit-details-marker{display:none}
@@ -154,6 +173,8 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
   <section class="opp hidden" id="opp"></section>
   <section class="trophy" id="trophy"></section>
   <section class="hist" id="hist"></section>
+  <p class="note" style="margin-top:28px">Game skin (changes it for both of you)</p>
+  <div class="skins" id="skins"><button data-s="wolves">Wolves</button><button data-s="xmas">Christmas</button></div>
   <p class="note"><button class="who" id="whoBtn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">Switch player</button></p>
   <p class="note">Checks for the other player's move every few seconds. Scoring: solve points are 7 minus guesses, times the word's difficulty stars (1 to 5, revealed after the round). If a word goes unsolved, the setter gets 3 points per star.</p>
 </main>
@@ -223,17 +244,17 @@ function render(){
     '<div class="chips">'+ACH.map(a=>'<span class="chip '+(s.a.has(a[0])?'on':'off')+'" title="'+esc(a[2])+'" style="display:inline-flex;align-items:center">'+esc(a[1])+'</span>').join('')+'</div></div>'}).join('');
   const last=rounds[rounds.length-1];
   $('roundLbl').textContent='R'+(last?(last.status==='playing'?last.n:last.n+1):1);
-  ['playView','setView','clue','bub','replyView'].forEach(id=>$(id).classList.add('hidden'));
+  ['playView','setView','clue','bub','replyView','result'].forEach(id=>$(id).classList.add('hidden'));$('status').classList.remove('wait');
   const opp=other(me);$('oppName').textContent=NAMES[opp];
   if(!last||last.status!=='playing'){
-    const setter=last?other(last.setter):null;
-    let pre='';if(last){const g=other(last.setter),w=dec(last.code).toUpperCase();
-      const x=pts(last),sv=stars(dec(last.code));pre=(last.status==='won'?NAMES[g]+' got '+w+' in '+last.guesses.length:NAMES[g]+' missed '+w)+'. '+sv+'-star word, +'+x.p+' '+NAMES[x.to]+'. ';
+    const setter=last?other(last.setter):null;$('status').classList.add('wait');
+    if(last){const g=other(last.setter),w=dec(last.code),x=pts(last),sv=stars(w);
+      $('result').innerHTML=mini(last)+'<div><div class="rw">'+esc(w)+'</div><div class="rs">'+starTxt(sv)+'</div><div class="rl">'+(last.status==='won'?NAMES[g]+' solved it in <b>'+last.guesses.length+'</b>':NAMES[g]+' <b>missed</b> it')+'<br><b>+'+x.p+'</b> '+NAMES[x.to]+'</div></div>';
+      $('result').classList.remove('hidden');
       if(last.reply){bubble(NAMES[g]+': '+last.reply)}
       if(g===me&&!last.reply){$('replyView').classList.remove('hidden');$('replyTo').textContent=NAMES[last.setter]}}
-    if(!setter||setter===me){$('status').textContent=pre+'Your turn to pick a word for '+NAMES[opp]+'.';$('setView').classList.remove('hidden')}
-    else{$('status').textContent=pre+'Waiting for '+NAMES[setter]+' to pick a word.'}
-    if(last){$('playView').classList.remove('hidden');renderBoard(last,false);$('playNote').textContent='Last round'}
+    if(!setter||setter===me){$('status').textContent='Your turn: pick a word for '+NAMES[opp];$('setView').classList.remove('hidden')}
+    else{$('status').textContent='Waiting on '+NAMES[setter]+' to pick a word'}
   }else{
     const guesser=other(last.setter);
     if(last.clue){$('clue').textContent='Clue: '+last.clue;$('clue').classList.remove('hidden')}
@@ -319,11 +340,19 @@ $('alertsBtn').addEventListener('click',async()=>{try{
   const r=await fn({action:'sub',player:me,sub:s.toJSON()});if(!r||!r.ok)throw 0;
   try{localStorage.setItem('wd_sub_me',me)}catch(e){}
   await fn({action:'test',player:me});toast('Alerts on');alertsUI()}catch(e){toast('Could not turn on alerts')}});
+const SKINS={wolves:['Wolves','#0c2340'],xmas:['Christmas','#8e1820']};let skin='wolves';try{skin=localStorage.getItem('wd_skin')||'wolves'}catch(e){}
+function applySkin(s){if(!SKINS[s])s='wolves';skin=s;document.documentElement.dataset.skin=s;document.querySelector('meta[name=theme-color]').content=SKINS[s][1];
+  try{localStorage.setItem('wd_skin',s)}catch(e){}document.querySelectorAll('#skins button').forEach(b=>b.classList.toggle('on',b.dataset.s===s));if(loaded)render()}
+applySkin(skin);
+const SBS='https://vkwqmnwdzqfmgeelomek.supabase.co/rest/v1/worduel_settings';
+async function loadSkin(){try{const r=await fetch(SBS+'?key=eq.skin&select=value',{headers:{apikey:KEY}});const d=await r.json();if(d[0]&&d[0].value!==skin)applySkin(d[0].value)}catch(e){}}
+$('skins').addEventListener('click',async e=>{const s=e.target.dataset.s;if(!s||s===skin)return;applySkin(s);
+  try{await fetch(SBS,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({key:'skin',value:s,updated_at:new Date().toISOString()})});toast(SKINS[s][0]+' skin on for both of you')}catch(err){toast('Could not save skin')}});
 let fails=0;
 async function load(){try{const d=await api('GET','?select=*&order=n');fails=0;
   const sig=JSON.stringify(d);if(sig!==load.sig||!loaded){load.sig=sig;rounds=d.map(r=>({...r,guesses:r.guesses||[]}));loaded=true;render()}}
   catch(e){if(++fails>2)$('status').textContent='Can\'t reach the game server. Retrying…'}}
-alertsUI();load();setInterval(()=>{if(!document.hidden)load()},4000);
+alertsUI();load();loadSkin();setInterval(()=>{if(!document.hidden){load();loadSkin()}},4000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
 </script>
