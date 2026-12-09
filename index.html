@@ -86,6 +86,12 @@ body:not(.guessing) .board{width:min(100%,340px)!important}
 .key{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:0 0 8px;font-size:13px;color:var(--mute)}.key span{display:flex;align-items:center;gap:6px}.key i{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;color:#fff}.key i.hit{color:var(--onhit)}.key i.near{color:var(--onnear)}
 .meline{display:flex;align-items:center;justify-content:center;gap:4px;font-size:14px}.meline .sav{width:24px;height:24px;margin-right:4px}.lnk{background:none;border:0;padding:0 4px;min-height:32px;color:var(--mute);text-decoration:underline;font-size:14px;cursor:pointer}
 .rules{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:16px 0 0;font-size:14px}.rules summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between}.rules summary::-webkit-details-marker{display:none}.rules summary::after{content:'+';color:var(--mute);font-weight:400}.rules[open] summary::after{content:'−'}.rules ul{margin:0;padding:0 16px 12px 30px;color:var(--mute)}.rules li{margin:4px 0}.rules b{color:var(--ink)}
+.rx{display:inline-flex;align-items:center;gap:5px;background:var(--soft);border-radius:16px;padding:2px 10px 2px 2px;font-size:13px;font-weight:600;color:var(--ink);margin:4px 6px 0 0;white-space:nowrap}
+.rx .sav,.rxb .sav{width:22px;height:22px;margin:0}.rx svg,.rxb svg{width:15px;height:15px;flex:none;color:var(--near)}
+.rxw{margin-top:4px}.rxw .lnk{font-size:13px;min-height:28px;padding:0}.rxrow{padding:0 0 8px 42px;margin-top:-6px}
+.rxp{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.rxb{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 10px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:13px;font-weight:600}
+.rxb.on{background:var(--hit);color:var(--onhit);border-color:transparent}.rxb.on svg{color:var(--onhit)}
+.hb{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;padding:0 0 12px 42px}.hb .mini{margin:0}.hb .rxw{flex:1;min-width:160px;margin:0}
 .note{text-align:center;color:var(--mute);font-size:14px;margin-top:12px}
 </style>
 <main class="wrap">
@@ -261,6 +267,23 @@ function celebrate(kind,r){const C=CEL[skin]||CEL.wolves,w=dec(r.code).toUpperCa
   if(!RM)confetti(kind==='lose'?(skin==='xmas'?'snow':'none'):'burst');
   clearTimeout(celebrate.t);celebrate.t=setTimeout(()=>$('cele').classList.add('hidden'),4500)}
 $('cele').addEventListener('click',()=>$('cele').classList.add('hidden'));
+const RX=[['genius','Alpha move','Christmas miracle','<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>'],
+  ['how','How?!','How?!','<path d="M12 2l1.8 5.6L19 5l-2.6 5.2L22 12l-5.6 1.8L19 19l-5.2-2.6L12 22l-1.8-5.6L5 19l2.6-5.2L2 12l5.6-1.8L5 5l5.2 2.6z"/>'],
+  ['lucky','Lucky','Lucky elf','<circle cx="9" cy="8.5" r="3.3"/><circle cx="15" cy="8.5" r="3.3"/><circle cx="9" cy="14.5" r="3.3"/><circle cx="15" cy="14.5" r="3.3"/><path d="M13 17c1 2 2.5 3.5 4.5 4.5"/>'],
+  ['brutal','Brutal','Grinch move','<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'],
+  ['respect','Respect','Respect','<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'],
+  ['love','Love it','Love it','<path d="M12 20s-7-4.4-9-8.6C1.5 8 3.6 5 6.8 5c2 0 3.6 1.1 5.2 3 1.6-1.9 3.2-3 5.2-3 3.2 0 5.3 3 3.8 6.4C19 15.6 12 20 12 20z"/>']];
+const rxIco=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+d+'</svg>';
+const rxLab=k=>{const x=RX.find(a=>a[0]===k);return x?(skin==='xmas'?x[2]:x[1]):''};
+const rxHas=r=>r.reactions&&Object.keys(r.reactions).some(p=>NAMES[p]&&rxLab(r.reactions[p]));
+function rxHTML(r){if(!rxHas(r))return '';return Object.entries(r.reactions).filter(([p,k])=>NAMES[p]&&rxLab(k)).map(([p,k])=>'<span class="rx"><img class="sav" src="'+av(p,'cheer')+'" alt="'+NAMES[p]+'">'+rxIco(RX.find(a=>a[0]===k)[3])+esc(rxLab(k))+'</span>').join('')}
+function rxWrap(r,noPills){return '<div class="rxw" data-n="'+r.n+'">'+(noPills?'':rxHTML(r))+' <button class="lnk rxo" type="button">'+(r.reactions&&r.reactions[me]?'Change reaction':'React')+'</button></div>'}
+document.addEventListener('click',async e=>{const o=e.target.closest('.rxo');if(o){e.preventDefault();e.stopPropagation();const w=o.closest('.rxw'),ex=w.querySelector('.rxp');if(ex){ex.remove();return}
+    const r=rounds.find(x=>x.n===+w.dataset.n),mine=r&&r.reactions?r.reactions[me]:null;
+    w.insertAdjacentHTML('beforeend','<div class="rxp">'+RX.map(a=>'<button type="button" class="rxb'+(mine===a[0]?' on':'')+'" data-k="'+a[0]+'">'+rxIco(a[3])+esc(skin==='xmas'?a[2]:a[1])+'</button>').join('')+'</div>');return}
+  const b=e.target.closest('.rxb');if(!b)return;e.preventDefault();e.stopPropagation();const w=b.closest('.rxw'),n=+w.dataset.n,r=rounds.find(x=>x.n===n);if(!r||busy)return;
+  const next={...(r.reactions||{})},k=b.dataset.k,adding=next[me]!==k;if(adding)next[me]=k;else delete next[me];busy=true;
+  try{await api('PATCH','?n=eq.'+n,{reactions:next});if(adding){fn({action:'react',n,who:me});toast(rxLab(k)+' added')}await load();render()}catch(err){toast('Could not save reaction')}busy=false});
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),1800)}
 
 const LEVELS=[[0,'Pup'],[40,'Prowler'],[120,'Hunter'],[250,'Alpha'],[450,'Timberwolf'],[750,'Legend of the North']];
@@ -313,7 +336,7 @@ function render(){
   if(!last||last.status!=='playing'){
     const setter=last?other(last.setter):null;$('status').classList.add('wait');
     if(last){const g=other(last.setter),w=dec(last.code),x=pts(last),sv=stars(w);
-      $('result').innerHTML=mini(last)+'<div><div class="rw">'+esc(w)+'</div><div class="rs">'+starTxt(sv)+'</div><div class="rl"><img class="sav" src="'+av(g,last.status==='won'?'cheer':'sad')+'" alt="'+NAMES[g]+'"><span>'+(last.status==='won'?'Solved in <b>'+last.guesses.length+'</b>':'<b>Missed</b>')+' · <b>+'+x.p+' pts</b>'+(x.to!==g?' to '+NAMES[x.to]:'')+'</span></div>'+(last.reply?'<div class="rq">“'+esc(last.reply)+'”</div>':'')+'</div>';
+      $('result').innerHTML=mini(last)+'<div><div class="rw">'+esc(w)+'</div><div class="rs">'+starTxt(sv)+'</div><div class="rl"><img class="sav" src="'+av(g,last.status==='won'?'cheer':'sad')+'" alt="'+NAMES[g]+'"><span>'+(last.status==='won'?'Solved in <b>'+last.guesses.length+'</b>':'<b>Missed</b>')+' · <b>+'+x.p+' pts</b>'+(x.to!==g?' to '+NAMES[x.to]:'')+'</span></div>'+(last.reply?'<div class="rq">“'+esc(last.reply)+'”</div>':'')+rxWrap(last)+'</div>';
       $('result').classList.remove('hidden');
       if(g===me&&!last.reply){$('replyView').classList.remove('hidden');$('replyTo').textContent=NAMES[last.setter]}}
     if(!setter||setter===me){$('status').classList.remove('wait');$('status').classList.add('hidden');$('result').classList.add('slim');$('setView').classList.remove('hidden')}
@@ -330,7 +353,7 @@ function render(){
   if(oppR&&!shownTop){const w=dec(oppR.code),x=pts(oppR);$('opp').innerHTML='<h2>'+NAMES[opp]+'\'s last round</h2><div class="oppw">'+mini(oppR)+'<img class="tav" style="width:64px;height:64px" src="'+av(opp,oppR.status==='won'?'cheer':'sad')+'" alt=""><div><b style="text-transform:uppercase;letter-spacing:.08em">'+esc(w)+'</b> '+starTxt(stars(w))+'<br>'+(oppR.status==='won'?'Solved in '+oppR.guesses.length:'Missed it')+' · +'+x.p+' pts'+(x.to!==opp?' to '+NAMES[x.to]:'')+'</div></div>';$('opp').classList.remove('hidden')}else $('opp').classList.add('hidden');
   $('hist').innerHTML=done.length?'<h2>History</h2><p class="note" style="text-align:left;margin:-4px 0 6px">Tap a round to see the guesses.</p>'+done.map(r=>{const g=other(r.setter);
     const x=pts(r),w=dec(r.code),m=[r.msg&&NAMES[r.setter]+': '+r.msg,r.reply&&NAMES[g]+': '+r.reply].filter(Boolean).join(' · ');
-    return '<details><summary><div class="hi"><img class="sav" src="'+av(g,r.status==='won'?'cheer':'sad')+'" alt="'+NAMES[g]+' guessed"><div class="hw"><b>'+esc(w)+'</b> <span class="hs">'+starTxt(stars(w))+'</span>'+(m?'<span class="m">'+esc(m)+'</span>':'')+'</div><span class="hp">'+(r.status==='won'?r.guesses.length+'/6':'Missed')+' · +'+x.p+' pts'+(x.to!==g?' to '+NAMES[x.to]:'')+'</span></div></summary>'+mini(r)+'</details>'}).join(''):''}
+    return '<details><summary><div class="hi"><img class="sav" src="'+av(g,r.status==='won'?'cheer':'sad')+'" alt="'+NAMES[g]+' guessed"><div class="hw"><b>'+esc(w)+'</b> <span class="hs">'+starTxt(stars(w))+'</span>'+(m?'<span class="m">'+esc(m)+'</span>':'')+'</div><span class="hp">'+(r.status==='won'?r.guesses.length+'/6':'Missed')+' · +'+x.p+' pts'+(x.to!==g?' to '+NAMES[x.to]:'')+'</span></div>'+(rxHas(r)?'<div class="rxrow">'+rxHTML(r)+'</div>':'')+'</summary><div class="hb">'+mini(r)+rxWrap(r,true)+'</div></details>'}).join(''):''}
 function mini(r){const a=dec(r.code);return '<div class="mini">'+r.guesses.map(g=>{const s=score(g,a);return '<div class="mr">'+[...g].map((c,i)=>'<i class="'+s[i]+'">'+esc(c)+'</i>').join('')+'</div>'}).join('')+'</div>'}
 function bubble(s,p,clue){$('bub').innerHTML=(p?'<img src="'+av(p)+'" alt="">':'')+'<span>'+(s?esc(s):'')+(clue?'<span class="bc">Clue: '+esc(clue)+'</span>':'')+'</span>';$('bub').classList.remove('hidden')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
