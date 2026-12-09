@@ -66,7 +66,7 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 .status{margin:18px 0 12px;font-size:18px;font-weight:600;text-align:center;text-wrap:balance}
 .clue{text-align:center;color:var(--mute);margin:-6px 0 12px;font-size:15px}
 body:not(.guessing) .board{width:min(100%,340px)!important}
-.board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;width:min(100%,330px);width:clamp(220px,calc((100dvh - 444px)*.83),min(100%,330px));margin:0 auto}
+.board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;width:min(100%,340px);margin:0 auto}
 .row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .t{aspect-ratio:1;display:grid;place-items:center;font-size:clamp(24px,8vw,32px);font-weight:800;text-transform:uppercase;background:var(--tile);border:2px solid var(--line);border-radius:8px;transition:transform .15s}
 .t.f{border-color:var(--mute)}
@@ -289,7 +289,12 @@ function renderBoard(r,showLive){const ans=dec(r.code),b=$('board');let h='';
   const st={};for(const g of r.guesses){const sc=score(g,ans);[...g].forEach((c,i)=>{const v=sc[i],o=st[c];if(v==='hit'||(v==='near'&&o!=='hit')||!o)st[c]=v})}
   const rows=['qwertyuiop','asdfghjkl','+zxcvbnm-'];
   $('kb').innerHTML=rows.map(rw=>'<div class="kr">'+[...rw].map(c=>c==='+'?'<button class="k w ent" data-k="enter" aria-label="Enter"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v7a3 3 0 0 1-3 3H5"/><path d="M9 10l-5 5 5 5"/></svg></button>':c==='-'?'<button class="k w" data-k="back" aria-label="Delete"><svg viewBox="0 0 28 24" width="30" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 4h15a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9l-7-8z"/><path d="M13 9l6 6M19 9l-6 6"/></svg></button>':'<button class="k '+(st[c]||'')+'" data-k="'+c+'">'+c+'</button>').join('')+'</div>').join('');
-  $('kb').classList.toggle('hidden',!showLive)}
+  $('kb').classList.toggle('hidden',!showLive);requestAnimationFrame(fitBoard)}
+function fitBoard(){const b=$('board');if(!b)return;b.style.width='';if(!document.body.classList.contains('guessing'))return;
+  const kb=$('kb'),top=b.getBoundingClientRect().top+scrollY,kh=kb.offsetHeight+16,vh=(window.visualViewport?visualViewport.height:innerHeight);
+  const max=Math.min(340,b.parentElement.clientWidth),avail=vh-top-kh-10;const w=Math.max(220,Math.min(max,Math.floor((avail-30)*5/6+24)));
+  b.style.width=w+'px'}
+addEventListener('resize',()=>requestAnimationFrame(fitBoard));
 
 function render(){
   if(!me){$('pick').classList.remove('hidden')}
