@@ -81,7 +81,7 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 .k.hit,.k.near{color:#fff}.t.hit,.k.hit{color:var(--onhit)}.t.near,.k.near{color:var(--onnear)}
 .k:not(.hit):not(.near):not(.miss){background:var(--key);color:var(--keyink)}
 .k.miss{background:var(--keyout)!important;color:var(--keyoutink);box-shadow:inset 0 0 0 1px var(--keyoutline)}
-.k.w{background:var(--key);color:var(--keyink)}
+.k.w{background:var(--key);color:var(--keyink)}.k.ent{background:var(--coral)!important;color:var(--onhit)!important}.k svg{display:block;margin:auto;pointer-events:none}
 .key{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:0 0 8px;font-size:13px;color:var(--mute)}.key span{display:flex;align-items:center;gap:6px}.key i{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;color:#fff}.key i.hit{color:var(--onhit)}.key i.near{color:var(--onnear)}
 .note{text-align:center;color:var(--mute);font-size:14px;margin-top:12px}
 </style>
@@ -237,7 +237,7 @@ function renderBoard(r,showLive){const ans=dec(r.code),b=$('board');let h='';
   b.innerHTML=h;
   const st={};for(const g of r.guesses){const sc=score(g,ans);[...g].forEach((c,i)=>{const v=sc[i],o=st[c];if(v==='hit'||(v==='near'&&o!=='hit')||!o)st[c]=v})}
   const rows=['qwertyuiop','asdfghjkl','+zxcvbnm-'];
-  $('kb').innerHTML=rows.map(rw=>'<div class="kr">'+[...rw].map(c=>c==='+'?'<button class="k w" data-k="enter">Enter</button>':c==='-'?'<button class="k w" data-k="back" aria-label="Delete">⌫</button>':'<button class="k '+(st[c]||'')+'" data-k="'+c+'">'+c+'</button>').join('')+'</div>').join('');
+  $('kb').innerHTML=rows.map(rw=>'<div class="kr">'+[...rw].map(c=>c==='+'?'<button class="k w ent" data-k="enter" aria-label="Enter"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v7a3 3 0 0 1-3 3H5"/><path d="M9 10l-5 5 5 5"/></svg></button>':c==='-'?'<button class="k w" data-k="back" aria-label="Delete"><svg viewBox="0 0 28 24" width="30" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 4h15a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H9l-7-8z"/><path d="M13 9l6 6M19 9l-6 6"/></svg></button>':'<button class="k '+(st[c]||'')+'" data-k="'+c+'">'+c+'</button>').join('')+'</div>').join('');
   $('kb').classList.toggle('hidden',!showLive)}
 
 function render(){
