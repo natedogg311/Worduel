@@ -146,9 +146,9 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 <style>
 .hist{margin-top:28px}
 .hist h2{font-size:18px;margin:0 0 8px}
-.hi{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.hi{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.hi .sav{width:32px;height:32px;margin:0;flex:none}.hw{flex:1;min-width:0}.hs{font-size:12px;color:var(--near);letter-spacing:.05em;white-space:nowrap}
 .hi b{text-transform:uppercase;letter-spacing:.08em}
-.hi span:last-child{color:var(--mute);white-space:nowrap}
+.hp{color:var(--mute);white-space:nowrap;font-size:14px;padding-top:2px}
 .ov{position:fixed;inset:0;background:rgba(10,20,16,.6);display:grid;place-items:center;z-index:8;padding:20px}
 .ov .panel{max-width:340px;width:100%;text-align:center}
 .ov h2{margin:0 0 6px;font-size:22px}
@@ -314,7 +314,7 @@ function render(){
   if(oppR&&!shownTop){const w=dec(oppR.code),x=pts(oppR);$('opp').innerHTML='<h2>'+NAMES[opp]+'\'s last round</h2><div class="oppw">'+mini(oppR)+'<img class="tav" style="width:64px;height:64px" src="'+av(opp,oppR.status==='won'?'cheer':'sad')+'" alt=""><div><b style="text-transform:uppercase;letter-spacing:.08em">'+esc(w)+'</b> '+starTxt(stars(w))+'<br>'+(oppR.status==='won'?'Solved in '+oppR.guesses.length:'Missed it')+' · +'+x.p+' pts'+(x.to!==opp?' to '+NAMES[x.to]:'')+'</div></div>';$('opp').classList.remove('hidden')}else $('opp').classList.add('hidden');
   $('hist').innerHTML=done.length?'<h2>History</h2><p class="note" style="text-align:left;margin:-4px 0 6px">Tap a round to see the guesses.</p>'+done.map(r=>{const g=other(r.setter);
     const x=pts(r),w=dec(r.code),m=[r.msg&&NAMES[r.setter]+': '+r.msg,r.reply&&NAMES[g]+': '+r.reply].filter(Boolean).join(' · ');
-    return '<details><summary><div class="hi"><span>'+NAMES[g]+' vs <b>'+esc(w)+'</b> '+starTxt(stars(w))+(m?'<span class="m">'+esc(m)+'</span>':'')+'</span><span>'+(r.status==='won'?r.guesses.length+'/6':'missed')+' · +'+x.p+' pts '+NAMES[x.to]+'</span></div></summary>'+mini(r)+'</details>'}).join(''):''}
+    return '<details><summary><div class="hi"><img class="sav" src="'+av(g,r.status==='won'?'cheer':'sad')+'" alt="'+NAMES[g]+' guessed"><div class="hw"><b>'+esc(w)+'</b> <span class="hs">'+starTxt(stars(w))+'</span>'+(m?'<span class="m">'+esc(m)+'</span>':'')+'</div><span class="hp">'+(r.status==='won'?r.guesses.length+'/6':'Missed')+' · +'+x.p+' pts'+(x.to!==g?' to '+NAMES[x.to]:'')+'</span></div></summary>'+mini(r)+'</details>'}).join(''):''}
 function mini(r){const a=dec(r.code);return '<div class="mini">'+r.guesses.map(g=>{const s=score(g,a);return '<div class="mr">'+[...g].map((c,i)=>'<i class="'+s[i]+'">'+esc(c)+'</i>').join('')+'</div>'}).join('')+'</div>'}
 function bubble(s,p,clue){$('bub').innerHTML=(p?'<img src="'+av(p)+'" alt="">':'')+'<span>'+(s?esc(s):'')+(clue?'<span class="bc">Clue: '+esc(clue)+'</span>':'')+'</span>';$('bub').classList.remove('hidden')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
