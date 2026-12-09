@@ -2,6 +2,10 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="theme-color" content="#0c2340">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Worduel">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Worduel</title>
 <meta name="claude:search" content="Worduel: a two-player word guessing duel played in turns. One player sets a secret five-letter word with an optional clue, the other gets six tries to guess it with colored tile feedback, then the roles swap. Keeps a running score and history, like a head-to-head Wordle.">
@@ -68,6 +72,9 @@ h1{font-size:26px;line-height:1.05;margin:0;font-weight:800}
 .note{text-align:center;color:var(--mute);font-size:14px;margin-top:12px}
 </style>
 <main class="wrap">
+<style>.alerts{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:14px}
+.alerts button{background:var(--hit);color:#0c2340;font-weight:600;padding:0 14px;white-space:nowrap}</style>
+  <div class="alerts hidden" id="alerts"><span id="alertsTxt">Get a ping when it's your move.</span><button id="alertsBtn">Turn on alerts</button></div>
   <p class="status" id="status">Loading the game…</p>
   <p class="clue hidden" id="clue"></p>
 
@@ -163,9 +170,9 @@ function toast(m){const t=document.createElement('div');t.className='toast';t.te
 const LEVELS=[[0,'Pup'],[40,'Prowler'],[120,'Hunter'],[250,'Alpha'],[450,'Timberwolf'],[750,'Legend of the North']];
 const ACH=[['hole','Hole in One','Solve on the first guess'],['sharp','Sharpshooter','Solve in 2'],['clutch','Clutch','Solve on the last guess'],['stump','Stumper','Your word goes unsolved'],['smith','Wordsmith','Set a 5-star word'],['streak','Hot Streak','3 solves in a row'],['pack','Pack Leader','10 solves'],['mara','Marathon','Play 25 rounds']];
 function pts(r){const s=stars(dec(r.code));return r.status==='won'?{to:other(r.setter),p:(7-r.guesses.length)*s}:r.status==='lost'?{to:r.setter,p:3*s}:{to:null,p:0}}
-function stats(){const o={};for(const p of ['nate','steph'])o[p]={pts:0,solves:0,tries:0,gr:0,played:0,run:0,best:0,a:new Set()};
+function stats(){const o={};for(const p of ['nate','steph'])o[p]={pts:0,solves:0,tries:0,played:0,run:0,best:0,a:new Set()};
   for(const r of rounds){if(r.status==='playing')continue;const g=other(r.setter),x=pts(r),G=o[g],S=o[r.setter],n=r.guesses.length;
-    if(x.to)o[x.to].pts+=x.p;G.played++;S.played++;G.tries+=n;G.gr++;
+    if(x.to)o[x.to].pts+=x.p;G.played++;S.played++;G.tries+=n;
     if(r.status==='won'){G.solves++;G.run++;G.best=Math.max(G.best,G.run);if(n===1)G.a.add('hole');if(n===2)G.a.add('sharp');if(n===6)G.a.add('clutch')}else{G.run=0;S.a.add('stump')}
     if(stars(dec(r.code))===5)S.a.add('smith')}
   for(const p in o){const s=o[p];if(s.best>=3)s.a.add('streak');if(s.solves>=10)s.a.add('pack');if(s.played>=25)s.a.add('mara');
@@ -196,7 +203,7 @@ function render(){
   if(!loaded||!me)return;newAch(ST);
   $('trophy').innerHTML=['nate','steph'].map(p=>{const s=ST[p],pct=s.next?Math.round(100*(s.pts-s.base)/(s.next[0]-s.base)):100;
     return '<div class="tc"><h3>'+NAMES[p]+'</h3><div class="lv">'+esc(s.lv)+'</div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="note" style="margin:0;text-align:left">'+(s.next?(s.next[0]-s.pts)+' pts to '+esc(s.next[1]):'Top level')+'</div>'+
-    '<div class="st"><div><b>'+s.solves+'</b><span>solves</span></div><div><b>'+(s.gr?(s.tries/s.gr).toFixed(1):'–')+'</b><span>avg tries</span></div><div><b>'+s.best+'</b><span>best streak</span></div></div>'+
+    '<div class="st"><div><b>'+s.solves+'</b><span>solves</span></div><div><b>'+(s.solves||s.played?(s.tries/Math.max(1,ST[p].played-0)).toFixed(1):'–')+'</b><span>avg tries</span></div><div><b>'+s.best+'</b><span>best streak</span></div></div>'+
     '<div class="chips">'+ACH.map(a=>'<span class="chip '+(s.a.has(a[0])?'on':'off')+'" title="'+esc(a[2])+'" style="display:inline-flex;align-items:center">'+esc(a[1])+'</span>').join('')+'</div></div>'}).join('');
   const last=rounds[rounds.length-1];
   $('roundLbl').textContent='Round '+(last?(last.status==='playing'?last.n:last.n+1):1);
@@ -234,7 +241,7 @@ async function submitGuess(){
   const ans=dec(last.code),guesses=[...last.guesses,cur];
   const status=cur===ans?'won':guesses.length>=6?'lost':'playing';
   busy=true;
-  try{await api('PATCH','?n=eq.'+last.n+'&status=eq.playing',{guesses,status});await load();cur='';
+  try{await api('PATCH','?n=eq.'+last.n+'&status=eq.playing',{guesses,status});ping(last.n);await load();cur='';
     if(status==='won')toast(['Genius!','Brilliant!','Nice!','Got it!','Phew!','Just made it!'][guesses.length-1]);
     if(status==='lost')toast('It was '+ans.toUpperCase())}
   catch(e){toast('Could not save, try again')}
@@ -252,7 +259,7 @@ document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.metaKey
 $('suggest').addEventListener('click',()=>{$('secret').value=COMMON[Math.floor(Math.random()*COMMON.length)].toUpperCase();$('setErr').textContent='';showStars()});
 $('quick').addEventListener('click',e=>{if(e.target.classList.contains('chip'))$('replyIn').value=e.target.textContent});
 $('replyBtn').addEventListener('click',async()=>{const last=rounds[rounds.length-1],v=$('replyIn').value.trim().slice(0,80);if(!v||busy||!last)return;busy=true;
-  try{await api('PATCH','?n=eq.'+last.n,{reply:v});$('replyIn').value='';await load();toast('Sent')}catch(e){toast('Could not send')}busy=false});
+  try{await api('PATCH','?n=eq.'+last.n,{reply:v});ping(last.n);$('replyIn').value='';await load();toast('Sent')}catch(e){toast('Could not send')}busy=false});
 function showStars(){const w=$('secret').value.toLowerCase();if(w.length===5&&ALL.has(w)){const s=stars(w);$('setStars').innerHTML='Difficulty <b>'+starTxt(s)+'</b> · '+NAMES[other(me)]+' can earn up to '+6*s+', you get '+3*s+' if unsolved'}else $('setStars').textContent=''}
 $('secret').addEventListener('input',e=>{e.target.value=e.target.value.replace(/[^a-z]/gi,'').slice(0,5);showStars()});
 $('setBtn').addEventListener('click',async()=>{
@@ -261,20 +268,42 @@ $('setBtn').addEventListener('click',async()=>{
   if(!ALL.has(w))return $('setErr').textContent='That one isn\'t in the word list.';
   if(!db||busy)return;const last=rounds[rounds.length-1];if(last&&last.status==='playing')return;
   const n=last?last.n+1:1;busy=true;
-  try{await api('POST','',{n,setter:me,code:enc(w),clue:$('clueIn').value.trim().slice(0,60),msg:$('msgIn').value.trim().slice(0,80),guesses:[],status:'playing'});await load();
+  try{await api('POST','',{n,setter:me,code:enc(w),clue:$('clueIn').value.trim().slice(0,60),msg:$('msgIn').value.trim().slice(0,80),guesses:[],status:'playing'});ping(n);await load();
     $('secret').value='';$('clueIn').value='';$('msgIn').value='';$('setStars').textContent='';$('setErr').textContent='';toast('Sent to '+NAMES[other(me)])}
   catch(e){$('setErr').textContent='Could not save. Check your connection.'}
   busy=false});
 
-$('pick').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;me=p;try{localStorage.setItem('wd_me',p)}catch(err){}$('pick').classList.add('hidden');cur='';render()});
+$('pick').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)return;me=p;try{localStorage.setItem('wd_me',p)}catch(err){}$('pick').classList.add('hidden');cur='';render();alertsUI()});
 $('whoBtn').addEventListener('click',()=>$('pick').classList.remove('hidden'));
 
 render();
+const FN='https://vkwqmnwdzqfmgeelomek.supabase.co/functions/v1/worduel-push',VAPID='BB_wB0YPIrAaEyMEYZuBHNv3HVHXOkypLRhZiLuVcYW5HkasBXshUpJBs7CisgZ55nKyyfiazWRYxGhxpI0fX9w';
+function fn(body){return fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify(body)}).then(r=>r.json()).catch(()=>null)}
+function ping(n){fn({action:'ping',n})}
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const canPush='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(r=>{swReg=r;alertsUI()}).catch(()=>{});
+function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function alertsUI(){const box=$('alerts');if(!me){box.classList.add('hidden');return}
+  if(!canPush){if(isIOS&&!standalone){$('alertsTxt').textContent='For alerts on iPhone: tap Share, then Add to Home Screen, then open Worduel from your home screen.';$('alertsBtn').classList.add('hidden');box.classList.remove('hidden')}else box.classList.add('hidden');return}
+  let on=false;try{const s=swReg&&await swReg.pushManager.getSubscription();on=!!s&&Notification.permission==='granted'&&localStorage.getItem('wd_sub_me')===me}catch(e){}
+  if(on){box.classList.add('hidden');return}
+  if(Notification.permission==='denied'){$('alertsTxt').textContent='Alerts are blocked for this site. Allow notifications in your phone settings to get pings.';$('alertsBtn').classList.add('hidden')}
+  else{$('alertsTxt').textContent='Get a ping when it\'s your move.';$('alertsBtn').classList.remove('hidden')}
+  box.classList.remove('hidden')}
+$('alertsBtn').addEventListener('click',async()=>{try{
+  const perm=await Notification.requestPermission();if(perm!=='granted'){alertsUI();return toast('Alerts not allowed')}
+  const reg=swReg||await navigator.serviceWorker.ready;
+  let s=await reg.pushManager.getSubscription();if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+  const r=await fn({action:'sub',player:me,sub:s.toJSON()});if(!r||!r.ok)throw 0;
+  try{localStorage.setItem('wd_sub_me',me)}catch(e){}
+  await fn({action:'test',player:me});toast('Alerts on');alertsUI()}catch(e){toast('Could not turn on alerts')}});
 let fails=0;
 async function load(){try{const d=await api('GET','?select=*&order=n');fails=0;
   const sig=JSON.stringify(d);if(sig!==load.sig||!loaded){load.sig=sig;rounds=d.map(r=>({...r,guesses:r.guesses||[]}));loaded=true;render()}}
   catch(e){if(++fails>2)$('status').textContent='Can\'t reach the game server. Retrying…'}}
-load();setInterval(()=>{if(!document.hidden)load()},4000);
+alertsUI();load();setInterval(()=>{if(!document.hidden)load()},4000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
 </script>
