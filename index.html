@@ -68,7 +68,10 @@ h1{font-size:26px;line-height:1.05;margin:0;font-weight:800}
 .kr{display:flex;gap:5px;justify-content:center}
 .k{flex:1;max-width:44px;min-height:54px;padding:0;background:light-dark(#d3dee9,#1d3a5e);color:var(--ink);font-weight:600;text-transform:uppercase}
 .k.w{max-width:70px;flex:1.5;font-size:13px}
-.k.hit,.k.near,.k.miss{color:#fff}.t.hit,.k.hit{color:#0c2340}
+.k.hit,.k.near{color:#fff}.t.hit,.k.hit{color:#0c2340}
+.k:not(.hit):not(.near):not(.miss){background:light-dark(#c4d6e8,#b4c6d8);color:#0c2340}
+.k.miss{background:light-dark(#eef2f5,#091729)!important;color:light-dark(#b3bcc4,#41526a);box-shadow:inset 0 0 0 1px light-dark(#dde3e8,#1a2d47)}
+.k.w{background:light-dark(#c4d6e8,#b4c6d8);color:#0c2340}
 .note{text-align:center;color:var(--mute);font-size:14px;margin-top:12px}
 </style>
 <main class="wrap">
