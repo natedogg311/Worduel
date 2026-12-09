@@ -90,7 +90,10 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
   <div class="alerts hidden" id="alerts"><span id="alertsTxt">Get a ping when it's your move.</span><button id="alertsBtn">Turn on alerts</button></div>
 <style>
 .result{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:14px}
-.result .mini{width:110px;flex:none}.result{position:relative}.rav{position:absolute;right:10px;top:10px;width:64px;height:64px;border-radius:50%}.result>div:last-child{padding-right:64px}.result .mini i{font-size:11px;border-radius:4px}
+.result .mini{width:96px;flex:none}.result{padding:10px 12px;gap:12px;margin-top:10px}.result .rw{font-size:26px}
+.sav{width:26px;height:26px;border-radius:50%;vertical-align:middle;margin-right:6px}.rl{color:var(--ink)!important;line-height:30px}
+.rq{font-size:14px;color:var(--mute);margin-top:4px;font-style:italic}
+.status.wait{display:flex!important;align-items:center;width:max-content;max-width:100%;margin:10px auto!important;padding:4px 14px 4px 4px!important}.result .mini i{font-size:11px;border-radius:4px}
 .rw{font-size:30px;font-weight:800;letter-spacing:.08em;line-height:1.1;text-transform:uppercase}
 .rs{color:var(--near);letter-spacing:.1em;font-size:15px}.rl{font-size:15px;color:var(--mute);margin-top:2px}.rl b{color:var(--ink)}
 .status.wait{font-size:14px;font-weight:600;display:table;margin:12px auto;padding:6px 14px;border-radius:20px;background:var(--soft)}
@@ -250,12 +253,11 @@ function render(){
   if(!last||last.status!=='playing'){
     const setter=last?other(last.setter):null;$('status').classList.add('wait');
     if(last){const g=other(last.setter),w=dec(last.code),x=pts(last),sv=stars(w);
-      $('result').innerHTML=mini(last)+'<img class="rav" src="'+av(g,last.status==='won'?'cheer':'sad')+'" alt=""><div><div class="rw">'+esc(w)+'</div><div class="rs">'+starTxt(sv)+'</div><div class="rl">'+(last.status==='won'?NAMES[g]+' solved it in <b>'+last.guesses.length+'</b>':NAMES[g]+' <b>missed</b> it')+'<br><b>+'+x.p+'</b> '+NAMES[x.to]+'</div></div>';
+      $('result').innerHTML=mini(last)+'<div><div class="rw">'+esc(w)+'</div><div class="rs">'+starTxt(sv)+'</div><div class="rl"><img class="sav" src="'+av(g,last.status==='won'?'cheer':'sad')+'" alt="'+NAMES[g]+'"><span>'+(last.status==='won'?'Solved in <b>'+last.guesses.length+'</b>':'<b>Missed</b>')+' · <b>+'+x.p+'</b>'+(x.to!==g?' to '+NAMES[x.to]:'')+'</span></div>'+(last.reply?'<div class="rq">“'+esc(last.reply)+'”</div>':'')+'</div>';
       $('result').classList.remove('hidden');
-      if(last.reply){bubble(last.reply,g)}
       if(g===me&&!last.reply){$('replyView').classList.remove('hidden');$('replyTo').textContent=NAMES[last.setter]}}
-    if(!setter||setter===me){$('status').textContent='Your turn: pick a word for '+NAMES[opp];$('setView').classList.remove('hidden')}
-    else{$('status').textContent='Waiting on '+NAMES[setter]+' to pick a word'}
+    if(!setter||setter===me){$('status').textContent='Your turn to pick a word';$('setView').classList.remove('hidden')}
+    else{$('status').innerHTML='<img class="sav" src="'+av(setter)+'" alt="'+NAMES[setter]+'">is picking a word…'}
   }else{
     const guesser=other(last.setter);
     if(last.clue){$('clue').textContent='Clue: '+last.clue;$('clue').classList.remove('hidden')}
