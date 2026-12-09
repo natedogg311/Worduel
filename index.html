@@ -328,7 +328,7 @@ async function submitGuess(){
   const ans=dec(last.code),guesses=[...last.guesses,cur];
   const status=cur===ans?'won':guesses.length>=6?'lost':'playing';
   busy=true;animating=true;const g=cur;
-  try{const save=api('PATCH','?n=eq.'+last.n+'&status=eq.playing',{guesses,status});await reveal(row,g,ans);await save;cur='';ping(last.n);
+  try{const save=api('PATCH','?n=eq.'+last.n+'&status=eq.playing',{guesses,status});await reveal(row,g,ans);await save;cur='';ping(last.n,status==='playing'?0:pts({...last,guesses,status}).p);
     animating=false;await load();render();
     if(status==='won')celebrate('win',{...last,guesses,status});
     if(status==='lost')celebrate('lose',{...last,guesses,status})}
@@ -367,7 +367,7 @@ $('whoBtn').addEventListener('click',()=>$('pick').classList.remove('hidden'));
 render();
 const FN='https://vkwqmnwdzqfmgeelomek.supabase.co/functions/v1/worduel-push',VAPID='BB_wB0YPIrAaEyMEYZuBHNv3HVHXOkypLRhZiLuVcYW5HkasBXshUpJBs7CisgZ55nKyyfiazWRYxGhxpI0fX9w';
 function fn(body){return fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify(body)}).then(r=>r.json()).catch(()=>null)}
-function ping(n){fn({action:'ping',n})}
+function ping(n,pts){fn({action:'ping',n,pts})}
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const canPush='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
