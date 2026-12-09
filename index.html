@@ -297,7 +297,7 @@ function render(){
   if(!last||last.status!=='playing'){
     const setter=last?other(last.setter):null;$('status').classList.add('wait');
     if(last){const g=other(last.setter),w=dec(last.code),x=pts(last),sv=stars(w);
-      $('result').innerHTML=mini(last)+'<div><div class="rw">'+esc(w)+'</div><div class="rs">'+starTxt(sv)+'</div><div class="rl"><img class="sav" src="'+av(g,last.status==='won'?'cheer':'sad')+'" alt="'+NAMES[g]+'"><span>'+(last.status==='won'?'Solved in <b>'+last.guesses.length+'</b>':'<b>Missed</b>')+' · <b>+'+x.p+'</b>'+(x.to!==g?' to '+NAMES[x.to]:'')+'</span></div>'+(last.reply?'<div class="rq">“'+esc(last.reply)+'”</div>':'')+'</div>';
+      $('result').innerHTML=mini(last)+'<div><div class="rw">'+esc(w)+'</div><div class="rs">'+starTxt(sv)+'</div><div class="rl"><img class="sav" src="'+av(g,last.status==='won'?'cheer':'sad')+'" alt="'+NAMES[g]+'"><span>'+(last.status==='won'?'Solved in <b>'+last.guesses.length+'</b>':'<b>Missed</b>')+' · <b>+'+x.p+' pts</b>'+(x.to!==g?' to '+NAMES[x.to]:'')+'</span></div>'+(last.reply?'<div class="rq">“'+esc(last.reply)+'”</div>':'')+'</div>';
       $('result').classList.remove('hidden');
       if(g===me&&!last.reply){$('replyView').classList.remove('hidden');$('replyTo').textContent=NAMES[last.setter]}}
     if(!setter||setter===me){$('status').classList.remove('wait');$('status').classList.add('hidden');$('result').classList.add('slim');$('setView').classList.remove('hidden')}
@@ -311,10 +311,10 @@ function render(){
   }
   const done=rounds.filter(r=>r.status!=='playing').slice().reverse();
   const oppR=done.find(r=>other(r.setter)===opp),shownTop=last&&last.status!=='playing'&&last===oppR;
-  if(oppR&&!shownTop){const w=dec(oppR.code),x=pts(oppR);$('opp').innerHTML='<h2>'+NAMES[opp]+'\'s last round</h2><div class="oppw">'+mini(oppR)+'<img class="tav" style="width:64px;height:64px" src="'+av(opp,oppR.status==='won'?'cheer':'sad')+'" alt=""><div><b style="text-transform:uppercase;letter-spacing:.08em">'+esc(w)+'</b> '+starTxt(stars(w))+'<br>'+(oppR.status==='won'?'Solved in '+oppR.guesses.length:'Missed it')+', +'+x.p+' '+NAMES[x.to]+'</div></div>';$('opp').classList.remove('hidden')}else $('opp').classList.add('hidden');
+  if(oppR&&!shownTop){const w=dec(oppR.code),x=pts(oppR);$('opp').innerHTML='<h2>'+NAMES[opp]+'\'s last round</h2><div class="oppw">'+mini(oppR)+'<img class="tav" style="width:64px;height:64px" src="'+av(opp,oppR.status==='won'?'cheer':'sad')+'" alt=""><div><b style="text-transform:uppercase;letter-spacing:.08em">'+esc(w)+'</b> '+starTxt(stars(w))+'<br>'+(oppR.status==='won'?'Solved in '+oppR.guesses.length:'Missed it')+' · +'+x.p+' pts'+(x.to!==opp?' to '+NAMES[x.to]:'')+'</div></div>';$('opp').classList.remove('hidden')}else $('opp').classList.add('hidden');
   $('hist').innerHTML=done.length?'<h2>History</h2><p class="note" style="text-align:left;margin:-4px 0 6px">Tap a round to see the guesses.</p>'+done.map(r=>{const g=other(r.setter);
     const x=pts(r),w=dec(r.code),m=[r.msg&&NAMES[r.setter]+': '+r.msg,r.reply&&NAMES[g]+': '+r.reply].filter(Boolean).join(' · ');
-    return '<details><summary><div class="hi"><span>'+NAMES[g]+' vs <b>'+esc(w)+'</b> '+starTxt(stars(w))+(m?'<span class="m">'+esc(m)+'</span>':'')+'</span><span>'+(r.status==='won'?r.guesses.length+'/6':'missed')+', +'+x.p+' '+NAMES[x.to]+'</span></div></summary>'+mini(r)+'</details>'}).join(''):''}
+    return '<details><summary><div class="hi"><span>'+NAMES[g]+' vs <b>'+esc(w)+'</b> '+starTxt(stars(w))+(m?'<span class="m">'+esc(m)+'</span>':'')+'</span><span>'+(r.status==='won'?r.guesses.length+'/6':'missed')+' · +'+x.p+' pts '+NAMES[x.to]+'</span></div></summary>'+mini(r)+'</details>'}).join(''):''}
 function mini(r){const a=dec(r.code);return '<div class="mini">'+r.guesses.map(g=>{const s=score(g,a);return '<div class="mr">'+[...g].map((c,i)=>'<i class="'+s[i]+'">'+esc(c)+'</i>').join('')+'</div>'}).join('')+'</div>'}
 function bubble(s,p,clue){$('bub').innerHTML=(p?'<img src="'+av(p)+'" alt="">':'')+'<span>'+(s?esc(s):'')+(clue?'<span class="bc">Clue: '+esc(clue)+'</span>':'')+'</span>';$('bub').classList.remove('hidden')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
