@@ -84,6 +84,7 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 .k.w{background:var(--key);color:var(--keyink)}.k.ent{background:var(--coral)!important;color:var(--onhit)!important}.k svg{display:block;margin:auto;pointer-events:none}
 .key{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:0 0 8px;font-size:13px;color:var(--mute)}.key span{display:flex;align-items:center;gap:6px}.key i{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;color:#fff}.key i.hit{color:var(--onhit)}.key i.near{color:var(--onnear)}
 .meline{display:flex;align-items:center;justify-content:center;gap:4px;font-size:14px}.meline .sav{width:24px;height:24px;margin-right:4px}.lnk{background:none;border:0;padding:0 4px;min-height:32px;color:var(--mute);text-decoration:underline;font-size:14px;cursor:pointer}
+.rules{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:16px 0 0;font-size:14px}.rules summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between}.rules summary::-webkit-details-marker{display:none}.rules summary::after{content:'+';color:var(--mute);font-weight:400}.rules[open] summary::after{content:'−'}.rules ul{margin:0;padding:0 16px 12px 30px;color:var(--mute)}.rules li{margin:4px 0}.rules b{color:var(--ink)}
 .note{text-align:center;color:var(--mute);font-size:14px;margin-top:12px}
 </style>
 <main class="wrap">
@@ -188,7 +189,14 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
   <div class="skins" id="skins"><button data-s="wolves">Wolves</button><button data-s="xmas">Christmas</button></div>
   <p class="note" id="alDiag" style="margin:20px 0 6px;font-size:14px"></p><p class="note" style="margin-top:0"><button class="who" id="testBtn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">Alerts</button></p>
   <p class="note meline"><img class="sav" id="meAv" alt=""><span id="meTxt">Playing as …</span> · <button class="lnk" id="whoBtn">switch</button></p>
-  <p class="note">Checks for the other player's move every few seconds. Scoring: solve points are 7 minus guesses, times the word's difficulty stars (1 to 5, revealed after the round). If a word goes unsolved, the setter gets 3 points per star.</p>
+  <details class="rules"><summary>How scoring works</summary>
+    <ul>
+      <li><b>Solve it:</b> (7 minus your guesses) × the word's stars. A 3-star word in 2 guesses = 15 pts.</li>
+      <li><b>Stump them:</b> if they miss, the setter gets 3 pts per star.</li>
+      <li><b>Stars:</b> 1 to 5 by how rare the word and its letters are. Hidden from the guesser until the round ends.</li>
+      <li><b>Levels:</b> Pup, Prowler (40), Hunter (120), Alpha (250), Timberwolf (450), Legend of the North (750).</li>
+    </ul>
+  </details>
 </main>
 
 <style>
