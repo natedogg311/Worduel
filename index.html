@@ -187,6 +187,20 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
   <p class="note">Checks for the other player's move every few seconds. Scoring: solve points are 7 minus guesses, times the word's difficulty stars (1 to 5, revealed after the round). If a word goes unsolved, the setter gets 3 points per star.</p>
 </main>
 
+<style>
+.t.flip{animation:flip .5s ease-in-out}@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.t.bounce{animation:bnc .5s ease}@keyframes bnc{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}70%{transform:translateY(3px)}}
+.cele{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(5,12,24,.55);animation:fin .25s ease}
+[data-skin=xmas] .cele{background:rgba(40,6,9,.55)}
+.cele canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cbox{position:relative;text-align:center;background:var(--card);color:var(--ink);border-radius:24px;padding:22px 26px 20px;width:min(86vw,320px);box-shadow:0 20px 60px rgba(0,0,0,.35);animation:pop2 .55s cubic-bezier(.2,1.6,.4,1)}
+.cbox img{width:120px;height:120px;border-radius:50%;margin-top:-80px;border:5px solid var(--card);animation:wig 1.2s ease-in-out .5s 2}
+.cbox h2{font-size:28px;line-height:1.1;margin:10px 0 4px;text-wrap:balance}.cbox p{margin:0;color:var(--mute)}.cbox .cw{font-size:22px;font-weight:800;letter-spacing:.12em;color:var(--ink);margin-top:6px}
+.cbox .cp{display:inline-block;margin-top:10px;background:var(--hit);color:var(--onhit);font-weight:800;padding:4px 14px;border-radius:20px}
+.cbox .tap{font-size:12px;margin-top:12px;opacity:.7}
+@keyframes fin{from{opacity:0}}@keyframes pop2{from{transform:scale(.4);opacity:0}}@keyframes wig{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+</style>
+<div class="cele hidden" id="cele"><canvas id="cfx"></canvas><div class="cbox" id="cbox"></div></div>
 <div class="ov hidden" id="pick"><div class="panel">
   <h2>Who's playing?</h2><p class="note" style="margin:0 0 6px">This phone will remember.</p>
   <div class="btns pickb"><button class="sec" data-p="nate"><img data-p="nate" class="pav" alt="">Nate</button><button class="sec" data-p="steph"><img data-p="steph" class="pav" alt="">Steph</button></div>
@@ -210,6 +224,30 @@ function score(guess,ans){const r=Array(5).fill('miss'),a=ans.split('');
   for(let i=0;i<5;i++)if(guess[i]===a[i]){r[i]='hit';a[i]=null}
   for(let i=0;i<5;i++)if(r[i]!=='hit'){const j=a.indexOf(guess[i]);if(j>-1){r[i]='near';a[j]=null}}return r}
 
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));let animating=false;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CEL={wolves:{win:['Hole in one!','Sharpshooter!','Alpha move!','Nice hunt!','Got it!','Clutch!'],lose:'The one that got away',stump:'Stumped! Awooo!',cols:['#78be20','#236192','#ffffff','#9ea2a2','#0c2340']},
+  xmas:{win:['Christmas miracle!','Sleigh it!','Jolly good!','Merry solve!','Ho ho ho!','Just in time!'],lose:'Coal in your stocking',stump:'Stumped! Ho ho ho!',cols:['#c8232c','#1e8a4c','#f5c542','#ffffff','#e8343e']}};
+async function reveal(row,g,ans){if(!row)return;const sc=score(g,ans),ts=[...row.children];
+  for(let i=0;i<5;i++){const el=ts[i];if(!RM)el.classList.add('flip');await sleep(RM?0:220);el.classList.add(sc[i]);}
+  await sleep(RM?0:300);if(g===ans&&!RM){ts.forEach((el,i)=>setTimeout(()=>el.classList.add('bounce'),i*90));await sleep(700)}}
+function confetti(kind){const c=$('cfx'),ctx=c.getContext('2d'),W=c.width=innerWidth*devicePixelRatio,H=c.height=innerHeight*devicePixelRatio,d=devicePixelRatio;
+  const cols=(CEL[skin]||CEL.wolves).cols,ps=[];const n=kind==='snow'?70:150;
+  for(let i=0;i<n;i++){const snow=kind==='snow'||(skin==='xmas'&&i%4===0);
+    ps.push(snow?{x:Math.random()*W,y:-Math.random()*H,vx:(Math.random()-.5)*.6*d,vy:(1+Math.random()*1.5)*d,r:(2+Math.random()*3)*d,s:1}:
+      {x:W/2+(Math.random()-.5)*W*.3,y:H*.55,vx:(Math.random()-.5)*16*d,vy:-(8+Math.random()*12)*d,w:(6+Math.random()*6)*d,h:(4+Math.random()*4)*d,a:Math.random()*6,va:(Math.random()-.5)*.4,c:cols[i%cols.length]})}
+  let f=0;(function tick(){if($('cele').classList.contains('hidden')||f++>260){ctx.clearRect(0,0,W,H);return}ctx.clearRect(0,0,W,H);
+    for(const p of ps){if(p.s){p.x+=p.vx;p.y+=p.vy;if(p.y>H)p.y=-10;ctx.globalAlpha=.9;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill()}
+      else{p.vy+=.35*d;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;ctx.globalAlpha=1;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore()}}
+    requestAnimationFrame(tick)})()}
+function celebrate(kind,r){const C=CEL[skin]||CEL.wolves,w=dec(r.code).toUpperCase(),x=pts(r),g=other(r.setter),n=r.guesses.length;
+  let h='';if(kind==='win')h='<img src="'+av(g,'cheer')+'" alt=""><h2>'+C.win[n-1]+'</h2><p>Solved in '+n+'</p><div class="cw">'+esc(w)+'</div><div class="cp">+'+x.p+' points</div>';
+  else if(kind==='lose')h='<img src="'+av(g,'sad')+'" alt=""><h2>'+C.lose+'</h2><p>The word was</p><div class="cw">'+esc(w)+'</div><div class="cp">+'+x.p+' to '+NAMES[r.setter]+'</div>';
+  else h='<img src="'+av(r.setter,'cheer')+'" alt=""><h2>'+C.stump+'</h2><p>'+NAMES[g]+' couldn\'t get</p><div class="cw">'+esc(w)+'</div><div class="cp">+'+x.p+' points</div>';
+  $('cbox').innerHTML=h+'<div class="tap">Tap to continue</div>';$('cele').classList.remove('hidden');
+  if(!RM)confetti(kind==='lose'?(skin==='xmas'?'snow':'none'):'burst');
+  clearTimeout(celebrate.t);celebrate.t=setTimeout(()=>$('cele').classList.add('hidden'),4500)}
+$('cele').addEventListener('click',()=>$('cele').classList.add('hidden'));
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),1800)}
 
 const LEVELS=[[0,'Pup'],[40,'Prowler'],[120,'Hunter'],[250,'Alpha'],[450,'Timberwolf'],[750,'Legend of the North']];
@@ -287,12 +325,13 @@ async function submitGuess(){
   if(last.guesses.includes(cur)){row?.classList.add('shake');setTimeout(()=>row?.classList.remove('shake'),400);return toast('Already guessed that')}
   const ans=dec(last.code),guesses=[...last.guesses,cur];
   const status=cur===ans?'won':guesses.length>=6?'lost':'playing';
-  busy=true;
-  try{await api('PATCH','?n=eq.'+last.n+'&status=eq.playing',{guesses,status});cur='';ping(last.n);await load();render();
-    if(status==='won')toast(['Genius!','Brilliant!','Nice!','Got it!','Phew!','Just made it!'][guesses.length-1]);
-    if(status==='lost')toast('It was '+ans.toUpperCase())}
-  catch(e){toast('Could not save, try again')}
-  busy=false}
+  busy=true;animating=true;const g=cur;
+  try{const save=api('PATCH','?n=eq.'+last.n+'&status=eq.playing',{guesses,status});await reveal(row,g,ans);await save;cur='';ping(last.n);
+    animating=false;await load();render();
+    if(status==='won')celebrate('win',{...last,guesses,status});
+    if(status==='lost')celebrate('lose',{...last,guesses,status})}
+  catch(e){animating=false;row?.querySelectorAll('.t').forEach(el=>el.classList.remove('flip','hit','near','miss'));toast('Could not save, try again')}
+  busy=false;animating=false}
 
 function key(k){const last=rounds[rounds.length-1];if(!last||last.status!=='playing'||other(last.setter)!==me||busy)return;
   if(k==='enter')return submitGuess();
@@ -359,7 +398,9 @@ $('skins').addEventListener('click',async e=>{const s=e.target.dataset.s;if(!s||
   try{await fetch(SBS,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({key:'skin',value:s,updated_at:new Date().toISOString()})});toast(SKINS[s][0]+' skin on for both of you')}catch(err){toast('Could not save skin')}});
 let fails=0;
 async function load(){try{const d=await api('GET','?select=*&order=n');fails=0;
-  const sig=JSON.stringify(d);if(sig!==load.sig||!loaded){load.sig=sig;rounds=d.map(r=>({...r,guesses:r.guesses||[]}));loaded=true;render()}}
+  if(animating)return;const sig=JSON.stringify(d);if(sig!==load.sig||!loaded){const prev=rounds[rounds.length-1];load.sig=sig;rounds=d.map(r=>({...r,guesses:r.guesses||[]}));
+    const nw=rounds[rounds.length-1];if(loaded&&prev&&nw&&prev.n===nw.n&&prev.status==='playing'&&nw.status==='lost'&&nw.setter===me)setTimeout(()=>celebrate('stump',nw),300);
+    loaded=true;render()}}
   catch(e){if(++fails>2)$('status').textContent='Can\'t reach the game server. Retrying…'}}
 alertsUI();load();loadSkin();setInterval(()=>{if(!document.hidden){load();loadSkin()}},4000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
