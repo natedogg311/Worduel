@@ -185,7 +185,7 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
   <section class="hist" id="hist"></section>
   <p class="note" style="margin-top:28px">Game skin (changes it for both of you)</p>
   <div class="skins" id="skins"><button data-s="wolves">Wolves</button><button data-s="xmas">Christmas</button></div>
-  <p class="note"><button class="who" id="testBtn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">Alerts: set up and test</button></p><p class="note" id="alDiag" style="font-size:12px;margin-top:4px"></p>
+  <p class="note"><button class="who" id="testBtn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">Alerts</button></p><p class="note" id="alDiag" style="font-size:12px;margin-top:4px"></p>
   <p class="note"><button class="who" id="whoBtn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">Switch player</button></p>
   <p class="note">Checks for the other player's move every few seconds. Scoring: solve points are 7 minus guesses, times the word's difficulty stars (1 to 5, revealed after the round). If a word goes unsolved, the setter gets 3 points per star.</p>
 </main>
@@ -399,8 +399,11 @@ const SBS='https://vkwqmnwdzqfmgeelomek.supabase.co/rest/v1/worduel_settings';
 async function loadSkin(){try{const r=await fetch(SBS+'?key=eq.skin&select=value',{headers:{apikey:KEY}});const d=await r.json();if(d[0]&&d[0].value!==skin)applySkin(d[0].value)}catch(e){}}
 $('skins').addEventListener('click',async e=>{const s=e.target.dataset.s;if(!s||s===skin)return;applySkin(s);
   try{await fetch(SBS,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({key:'skin',value:s,updated_at:new Date().toISOString()})});toast(SKINS[s][0]+' skin on for both of you')}catch(err){toast('Could not save skin')}});
-async function diag(){let d='push:'+(canPush?'yes':'no')+' · perm:'+(('Notification' in window)?Notification.permission:'none')+' · app:'+(standalone?'yes':'no')+' · sw:'+(swReg?'yes':'no');
-  try{const s=swReg&&await swReg.pushManager.getSubscription();d+=' · sub:'+(s?'yes':'no')}catch(e){d+=' · sub:err'}$('alDiag').textContent=d;return d}
+async function diag(msg){let s=null;try{s=swReg&&await swReg.pushManager.getSubscription()}catch(e){}
+  const perm=('Notification' in window)?Notification.permission:'none',on=canPush&&perm==='granted'&&!!s;
+  $('testBtn').textContent=on?'Send me a test alert':'Turn on alerts';
+  $('alDiag').textContent=msg||(!canPush?(isIOS?'Add Worduel to your home screen to get alerts':'Alerts are not available in this browser'):perm==='denied'?'Alerts are blocked in your phone settings':on?'Alerts are on for '+NAMES[me]+' on this phone':'Alerts are off on this phone');
+  $('alDiag').style.color=on?'var(--hit)':'var(--mute)';$('alDiag').style.fontWeight=on?'600':'400';$('alDiag').style.fontSize='14px'}
 $('testBtn').addEventListener('click',async()=>{$('testBtn').disabled=true;try{
   if(!canPush){toast(isIOS?'Open Worduel from your home screen first':'This browser can\'t do alerts');return}
   const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Notifications are blocked in phone settings');return}
@@ -408,8 +411,9 @@ $('testBtn').addEventListener('click',async()=>{$('testBtn').disabled=true;try{
   let s=await reg.pushManager.getSubscription();if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
   const r=await fn({action:'sub',player:me,sub:s.toJSON()});if(!r||!r.ok){toast('Could not reach the server');return}
   try{localStorage.setItem('wd_sub_me',me)}catch(e){}
-  const t2=await fn({action:'test',player:me});toast(t2&&t2.sent?'Test alert sent':'Signed up, but the test did not send')}
-  catch(e){toast('Alert setup failed: '+(e&&e.message||e))}finally{$('testBtn').disabled=false;diag();alertsUI()}});
+  const t2=await fn({action:'test',player:me});const tm=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  if(t2&&t2.sent){await diag();$('alDiag').textContent='Alerts are on for '+NAMES[me]+'. Test sent at '+tm+'.'}else diag('Signed up, but the test alert did not send')}
+  catch(e){diag('Alert setup failed: '+(e&&e.message||e))}finally{$('testBtn').disabled=false;alertsUI()}});
 setTimeout(diag,1500);
 let fails=0;
 async function load(){try{const d=await api('GET','?select=*&order=n');fails=0;
