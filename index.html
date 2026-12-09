@@ -428,7 +428,14 @@ setTimeout(diag,1500);
 let fails=0;
 async function load(){try{const d=await api('GET','?select=*&order=n');fails=0;
   if(animating)return;const sig=JSON.stringify(d);if(sig!==load.sig||!loaded){const prev=rounds[rounds.length-1];load.sig=sig;rounds=d.map(r=>({...r,guesses:r.guesses||[]}));
-    const nw=rounds[rounds.length-1];if(loaded&&prev&&nw&&prev.n===nw.n&&prev.status==='playing'&&nw.status==='lost'&&nw.setter===me)setTimeout(()=>celebrate('stump',nw),300);
+    const nw=rounds[rounds.length-1];
+    if(loaded&&prev&&nw&&prev.n===nw.n&&nw.setter===me&&prev.status==='playing'&&nw.guesses.length>prev.guesses.length&&!document.hidden){
+      animating=true;const idx=nw.guesses.length-1,real=rounds,gw=nw.guesses[idx];
+      rounds=real.map((r,i)=>i===real.length-1?{...r,status:'playing',guesses:r.guesses.slice(0,idx)}:r);render();
+      const row=$('row'+idx);if(row)[...row.children].forEach((el,j)=>{el.textContent=gw[j];el.classList.add('f')});
+      try{await reveal(row,gw,dec(nw.code))}catch(e){}
+      rounds=real;animating=false}
+    if(loaded&&prev&&nw&&prev.n===nw.n&&prev.status==='playing'&&nw.status==='lost'&&nw.setter===me)setTimeout(()=>celebrate('stump',nw),300);
     loaded=true;render()}}
   catch(e){if(++fails>2)$('status').textContent='Can\'t reach the game server. Retrying…'}}
 alertsUI();load();loadSkin();setInterval(()=>{if(!document.hidden){load();loadSkin()}},4000);
