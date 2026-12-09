@@ -82,7 +82,7 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 .k:not(.hit):not(.near):not(.miss){background:var(--key);color:var(--keyink)}
 .k.miss{background:var(--keyout)!important;color:var(--keyoutink);box-shadow:inset 0 0 0 1px var(--keyoutline)}
 .k.w{background:var(--key);color:var(--keyink)}
-.key{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--mute)}.key span{display:flex;align-items:center;gap:6px}.key i{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;color:#fff}.key i.hit{color:var(--onhit)}.key i.near{color:var(--onnear)}
+.key{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:0 0 8px;font-size:13px;color:var(--mute)}.key span{display:flex;align-items:center;gap:6px}.key i{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;color:#fff}.key i.hit{color:var(--onhit)}.key i.near{color:var(--onnear)}
 .note{text-align:center;color:var(--mute);font-size:14px;margin-top:12px}
 </style>
 <main class="wrap">
@@ -112,9 +112,10 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
     <div class="btns" style="margin-top:8px"><input id="replyIn" maxlength="80" placeholder="Say something" style="flex:3"><button class="pri" id="replyBtn" style="flex:1">Send</button></div>
   </section>
   <section id="playView" class="hidden">
+    <div class="key" aria-label="Tile colors"><span><i class="hit">A</i>Right spot</span><span><i class="near">A</i>Wrong spot</span><span><i class="miss">A</i>Not in word</span></div>
     <div class="board" id="board"></div>
     <div class="kb" id="kb"></div>
-    <div class="key" aria-label="Tile colors"><span><i class="hit">A</i>Right spot</span><span><i class="near">A</i>Wrong spot</span><span><i class="miss">A</i>Not in word</span></div>
+
     <p class="note" id="playNote"></p>
   </section>
 
@@ -153,7 +154,7 @@ h1{font-size:22px;line-height:1;margin:0;font-weight:800;flex:none}
 </style>
 <style>
 .stars{margin:12px 0 0;font-size:15px;color:var(--mute);min-height:1.5em}.stars b{color:var(--hit);letter-spacing:.1em}
-.bub img{width:34px;height:34px;border-radius:50%;flex:none}.bub{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--hit);border-radius:12px;padding:10px 14px;margin:0 auto 14px;max-width:420px;font-size:15px}
+.bub .bc{display:block;font-size:13px;color:var(--mute)}.bub img{width:34px;height:34px;border-radius:50%;flex:none}.bub{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--hit);border-radius:12px;padding:10px 14px;margin:0 auto 10px;max-width:420px;font-size:15px;padding:8px 12px!important}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{min-height:36px;padding:0 12px;font-size:14px;background:var(--soft);color:var(--ink);border-radius:18px}
 .chip.on{background:var(--hit);color:var(--onhit);font-weight:600}.chip.off{opacity:.4}
@@ -263,11 +264,10 @@ function render(){
     else{$('status').innerHTML='<img class="sav" src="'+av(setter)+'" alt="'+NAMES[setter]+'">is picking a word…'}
   }else{
     const guesser=other(last.setter);
-    if(last.clue){$('clue').textContent='Clue: '+last.clue;$('clue').classList.remove('hidden')}
-    if(last.msg)bubble(last.msg,last.setter);
+    if(last.msg||last.clue)bubble(last.msg,last.setter,last.clue);
     $('playView').classList.remove('hidden');
-    if(guesser===me){$('status').textContent='Your turn: guess '+NAMES[last.setter]+'\'s word. '+(6-last.guesses.length)+' tries left.';renderBoard(last,true);$('playNote').textContent=''}
-    else{$('status').textContent=NAMES[guesser]+' is guessing your word, '+dec(last.code).toUpperCase()+' ('+stars(dec(last.code))+' stars). '+(last.guesses.length===5?'Last guess!':'');renderBoard(last,false);$('playNote').textContent=last.guesses.length?'Watching live':'No guesses yet'}
+    if(guesser===me){const left=6-last.guesses.length;$('status').classList.add('wait');$('status').innerHTML='<img class="sav" src="'+av(last.setter)+'" alt="'+NAMES[last.setter]+'">Your guess · '+left+(left===1?' try':' tries')+' left';renderBoard(last,true);$('playNote').textContent=''}
+    else{const w=dec(last.code);$('status').classList.add('wait');$('status').innerHTML='<img class="sav" src="'+av(guesser)+'" alt="'+NAMES[guesser]+'">is guessing '+esc(w.toUpperCase())+' · '+(last.guesses.length===5?'last guess!':(6-last.guesses.length)+' tries left');renderBoard(last,false);$('playNote').textContent=last.guesses.length?'Watching live':'No guesses yet'}
   }
   const done=rounds.filter(r=>r.status!=='playing').slice().reverse();
   const oppR=done.find(r=>other(r.setter)===opp),shownTop=last&&last.status!=='playing'&&last===oppR;
@@ -276,7 +276,7 @@ function render(){
     const x=pts(r),w=dec(r.code),m=[r.msg&&NAMES[r.setter]+': '+r.msg,r.reply&&NAMES[g]+': '+r.reply].filter(Boolean).join(' · ');
     return '<details><summary><div class="hi"><span>'+NAMES[g]+' vs <b>'+esc(w)+'</b> '+starTxt(stars(w))+(m?'<span class="m">'+esc(m)+'</span>':'')+'</span><span>'+(r.status==='won'?r.guesses.length+'/6':'missed')+', +'+x.p+' '+NAMES[x.to]+'</span></div></summary>'+mini(r)+'</details>'}).join(''):''}
 function mini(r){const a=dec(r.code);return '<div class="mini">'+r.guesses.map(g=>{const s=score(g,a);return '<div class="mr">'+[...g].map((c,i)=>'<i class="'+s[i]+'">'+esc(c)+'</i>').join('')+'</div>'}).join('')+'</div>'}
-function bubble(s,p){$('bub').innerHTML=(p?'<img src="'+av(p)+'" alt="">':'')+'<span>'+esc(s)+'</span>';$('bub').classList.remove('hidden')}
+function bubble(s,p,clue){$('bub').innerHTML=(p?'<img src="'+av(p)+'" alt="">':'')+'<span>'+(s?esc(s):'')+(clue?'<span class="bc">Clue: '+esc(clue)+'</span>':'')+'</span>';$('bub').classList.remove('hidden')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 async function submitGuess(){
