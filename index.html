@@ -238,10 +238,11 @@ async function submitGuess(){
   const row=$('row'+last.guesses.length);
   if(cur.length<5){row?.classList.add('shake');setTimeout(()=>row?.classList.remove('shake'),400);return toast('Need 5 letters')}
   if(!ALL.has(cur)){row?.classList.add('shake');setTimeout(()=>row?.classList.remove('shake'),400);return toast('Not in word list')}
+  if(last.guesses.includes(cur)){row?.classList.add('shake');setTimeout(()=>row?.classList.remove('shake'),400);return toast('Already guessed that')}
   const ans=dec(last.code),guesses=[...last.guesses,cur];
   const status=cur===ans?'won':guesses.length>=6?'lost':'playing';
   busy=true;
-  try{await api('PATCH','?n=eq.'+last.n+'&status=eq.playing',{guesses,status});ping(last.n);await load();cur='';
+  try{await api('PATCH','?n=eq.'+last.n+'&status=eq.playing',{guesses,status});cur='';ping(last.n);await load();render();
     if(status==='won')toast(['Genius!','Brilliant!','Nice!','Got it!','Phew!','Just made it!'][guesses.length-1]);
     if(status==='lost')toast('It was '+ans.toUpperCase())}
   catch(e){toast('Could not save, try again')}
