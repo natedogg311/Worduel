@@ -95,6 +95,12 @@ body:not(.guessing) .board{width:min(100%,340px)!important}
 .ai{display:flex;align-items:center;gap:10px;background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:8px 12px;margin:12px 0 0;font-size:13px;color:var(--mute)}.ai b{color:var(--ink)}.ai span{flex:1}.aiav{width:34px;height:34px;flex:none;border-radius:50%}
 .aiw{margin-top:4px}.aiw .lnk{font-size:13px;min-height:28px;padding:0}.aires{display:flex;gap:10px;align-items:center;margin-top:6px;font-size:13px;color:var(--mute)}.aires .mini{width:110px;flex:none}.aires b{color:var(--ink)}
 .result .aires .mini{display:grid!important}
+.charts{display:grid;gap:12px}.chl{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 10px 6px;position:relative;overflow:hidden}
+.chl svg{display:block;width:100%}.chl .ct{font-size:13px;font-weight:600;color:var(--ink);margin:0 4px 4px}.chl .cs{font-size:12px;color:var(--mute);margin:0 4px}
+.champ{position:relative;overflow:hidden;text-align:center;background:var(--card);border:2px solid var(--acc);border-radius:18px;padding:16px 14px;margin-top:12px}
+.champ img{width:96px;height:96px;border-radius:50%;border:4px solid var(--acc)}.champ h2{margin:8px 0 2px;font-size:24px;line-height:1.1}.champ p{margin:2px 0;color:var(--mute);font-size:14px}.champ .fs{font-size:20px;font-weight:800;color:var(--ink);margin:6px 0}
+.champs{font-size:14px;color:var(--mute);margin:4px 0 10px}.champs b{color:var(--ink)}
+.sdiv{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--mute);padding:14px 0 4px;border-top:1px solid var(--line);text-transform:uppercase}
 .note{text-align:center;color:var(--mute);font-size:14px;margin-top:12px}
 </style>
 <main class="wrap">
@@ -113,6 +119,7 @@ body:not(.guessing) .board{width:min(100%,340px)!important}
 .skins{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.skins button{background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0 14px;font-size:14px}
 .skins button.on{background:var(--coral);color:var(--onhit);border-color:transparent;font-weight:600}
 </style>
+  <section class="champ hidden" id="champ"></section>
   <section class="result hidden" id="result"></section>
   <p class="status" id="status" style="margin-top:12px">Loading the game…</p>
   <p class="clue hidden" id="clue"></p>
@@ -193,7 +200,10 @@ body:not(.guessing) .board{width:min(100%,340px)!important}
 .hist details[open] summary .hi{padding-bottom:6px}.hist details .mini{margin:0 0 12px}
 </style>
   <section class="opp hidden" id="opp"></section>
+  <h2 class="sh" id="raceH">Season 1 race to 150</h2>
+  <section class="charts" id="charts"><div class="chl" id="chLead"></div><div class="chl" id="chRace"></div></section>
   <h2 class="sh">Standings</h2>
+  <p class="champs hidden" id="champsLine"></p>
   <section class="trophy" id="trophy"></section>
   <section class="hist" id="hist"></section>
   <p class="note" style="margin-top:28px">Game skin (changes it for both of you)</p>
@@ -348,11 +358,80 @@ document.addEventListener('click',async e=>{const o=e.target.closest('.aio');if(
   if(ex){ex.remove();o.textContent='See '+aiName()+'\'s try';return}const r=rounds.find(x=>x.n===+w.dataset.n);if(!r||r.status==='playing')return;
   o.textContent='Thinking…';const g=await aiGet(r),ans=dec(r.code),ok=g[g.length-1]===ans,me2=other(r.setter);
   w.insertAdjacentHTML('beforeend','<div class="aires">'+mini({code:r.code,guesses:g})+'<div>'+aiIcon()+'<br><b>'+aiName()+(ok?' got it in '+g.length:' missed it')+'</b><br>'+NAMES[me2]+(r.status==='won'?' got it in '+r.guesses.length:' missed it')+'</div></div>');o.textContent='Hide '+aiName()+'\'s try'});
+function renderChamp(){const el=$('champ');if(!loaded||!me){el.classList.add('hidden');return}
+  const champsTxt=[];for(let s=1;s<=curSeason();s++){const c=champOf(s);if(c&&!(s===curSeason()&&!seasonOver()))champsTxt.push('Season '+s+': <b>'+NAMES[c]+'</b> ('+seasonScore(s).t[c]+'–'+seasonScore(s).t[other(c)]+')')}
+  const ch=$('champsLine');if(ch){ch.innerHTML=champsTxt.length?'Champions · '+champsTxt.join(' · '):'';ch.classList.toggle('hidden',!champsTxt.length)}
+  if(!seasonOver()){el.classList.add('hidden');return}
+  const s=curSeason(),c=champOf(s),sc=seasonScore(s).t,isMe=c===me;
+  el.innerHTML='<img src="'+av(c,'cheer')+'" alt=""><h2>'+(skin==='xmas'?'Merry champion!':'Leader of the pack!')+'</h2><p>Season '+s+' champion</p><div class="fs">'+NAMES[c]+' '+sc[c]+' · '+NAMES[other(c)]+' '+sc[other(c)]+'</div>'+
+    (isMe?'<p>You pick the theme for Season '+(s+1)+':</p><div class="skins" style="margin:8px 0">'+Object.keys(SKINS).map(k=>'<button data-s="'+k+'" class="'+(k===skin?'on':'')+'">'+SKINS[k][0]+'</button>').join('')+'</div>':'<p>'+NAMES[c]+' picks the theme for Season '+(s+1)+'.</p>')+
+    '<p style="margin-top:8px">Season '+(s+1)+' starts with the next word.</p>';
+  el.classList.remove('hidden');
+  const key='wd_champ_'+s;let seen=false;try{seen=localStorage.getItem(key)}catch(e){}
+  if(!seen){try{localStorage.setItem(key,'1')}catch(e){}const show=()=>{$('cbox').innerHTML='<img src="'+av(c,'cheer')+'" alt=""><h2>'+(isMe?'You win Season '+s+'!':NAMES[c]+' wins Season '+s+'!')+'</h2><p>First to '+TARGET+'</p><div class="cw">'+sc[c]+' – '+sc[other(c)]+'</div><div class="cp">'+(skin==='xmas'?'Merry champion':'Leader of the pack')+'</div><div class="tap">Tap to continue</div>';
+      $('cele').classList.remove('hidden');if(!RM){confetti('burst');setTimeout(()=>confetti('burst'),900)}clearTimeout(celebrate.t);celebrate.t=setTimeout(()=>$('cele').classList.add('hidden'),7000)};
+    if($('cele').classList.contains('hidden'))setTimeout(show,400);else setTimeout(show,4700);
+    const last=rounds[rounds.length-1];if(isMe||other(c)===me){const go=k=>fn({action:'champ',n:last.n,season:s,who:c,a:sc[c],b:sc[other(c)]}).then(r=>{if(r&&r.raced&&k<3)setTimeout(()=>go(k+1),2500)});setTimeout(()=>go(0),3000)}}}
+$('champ').addEventListener('click',async e=>{const b=e.target.closest('[data-s]');if(!b)return;const s=b.dataset.s;applySkin(s);
+  try{await fetch(SBS,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({key:'skin',value:s,updated_at:new Date().toISOString()})});toast(SKINS[s][0]+' it is for next season')}catch(err){}});
+const PCOL={wolves:{nate:'#78be20',steph:'#3d8fd6'},xmas:{nate:'#c8232c',steph:'#1e8a4c'}};
+function drawCharts(){const box=$('charts');if(!box||!loaded)return;const s=curSeason(),{cum,t}=seasonScore(s);
+  $('raceH').textContent='Season '+s+(seasonOver()?' final':' race to '+TARGET);
+  const W=Math.max(260,box.clientWidth-20),C=PCOL[skin]||PCOL.wolves,X=skin==='xmas',n=cum.length-1,ink=getComputedStyle(document.body).color,mute=getComputedStyle($('raceH')).color;
+  if(n<1){$('chLead').innerHTML='<div class="cs" style="padding:12px 4px">The race chart starts after the first round.</div>';$('chRace').innerHTML='';return}
+  const xs=i=>34+(W-34-44)*(i/n);
+  // decorations
+  const deco=(H)=>X?Array.from({length:14},(_,i)=>'<circle cx="'+((i*73)%W)+'" cy="'+((i*37)%(H-20)+8)+'" r="'+(1.5+(i%3))+'" fill="'+mute+'" opacity=".18"/>').join('')
+    :'<circle cx="'+(W*.42)+'" cy="16" r="9" fill="'+mute+'" opacity=".15"/><path transform="translate(0 '+(H-22)+') scale('+(W/400)+' .55)" d="M0 40V28l8-10 6 8 9-16 9 14 6-6 8 12 10-20 10 18 7-8 9 12 8-14 9 10 6-4 10 16 9-22 10 20 7-6 8 10 10-18 9 16 6-8 9 12 8-10 9 6 10-20 9 18 7-6 9 10 8-16 10 14 6-4 9 12 10-24 9 22 8-8 9 10 7-12 10 16 8-6 9 8 10-18 9 14 8-4 10 10 l9-12 8 6 3 6 H400V40Z" fill="'+mute+'" opacity=".1"/>';
+  const face=(p,x,y,m)=>{const id='cf'+p+Math.round(x)+'_'+Math.round(y);return '<clipPath id="'+id+'"><circle cx="'+x+'" cy="'+y+'" r="13"/></clipPath><circle cx="'+x+'" cy="'+y+'" r="15.5" fill="'+C[p]+'"/><image href="'+av(p,m)+'" x="'+(x-13)+'" y="'+(y-13)+'" width="26" height="26" clip-path="url(#'+id+')"/>'};
+  // lead chart
+  {const H=150,lead=cum.map(c=>c.steph-c.nate);let hi=Math.max(5,...lead),lo=Math.min(-5,...lead);hi=Math.max(hi,-lo*.3);lo=Math.min(lo,-hi*.3);const sp=(hi-lo)*1.12,y0=14+(hi*1.06/sp)*(H-28),ys=v=>y0-v/sp*(H-28);
+    const pts2=lead.map((v,i)=>[xs(i),ys(v)]),line=pts2.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(''),area=line+'L'+xs(n)+' '+y0+'L'+xs(0)+' '+y0+'Z';
+    const cur=lead[n],ldr=cur>0?'steph':cur<0?'nate':null,pk=lead.reduce((b,v,i)=>Math.abs(v)>Math.abs(lead[b])?i:b,0);
+    let s2='<svg viewBox="0 0 '+W+' '+H+'" height="'+H+'" role="img" aria-label="Lead by round">'+deco(H)+
+      '<defs><clipPath id="up"><rect x="0" y="0" width="'+W+'" height="'+y0+'"/></clipPath><clipPath id="dn"><rect x="0" y="'+y0+'" width="'+W+'" height="'+(H-y0)+'"/></clipPath></defs>'+
+      '<path d="'+area+'" fill="'+C.steph+'" opacity=".28" clip-path="url(#up)"/><path d="'+area+'" fill="'+C.nate+'" opacity=".28" clip-path="url(#dn)"/>'+
+      '<line x1="34" x2="'+(W-44)+'" y1="'+y0+'" y2="'+y0+'" stroke="'+mute+'" stroke-width="1" opacity=".5"/>'+
+      '<path d="'+line+'" fill="none" stroke="'+ink+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'+
+      '<text x="2" y="16" font-size="11" fill="'+C.steph+'" font-weight="700">Steph</text><text x="2" y="'+(H-6)+'" font-size="11" fill="'+C.nate+'" font-weight="700">Nate</text>'+
+      (pk&&Math.abs(lead[pk])>0&&pk!==n?'<text x="'+xs(pk)+'" y="'+(lead[pk]>0?ys(lead[pk])-7:ys(lead[pk])+15)+'" font-size="11" text-anchor="middle" fill="'+mute+'">Peak '+(lead[pk]>0?'Steph':'Nate')+' +'+Math.abs(lead[pk])+'</text>':'')+
+      (ldr?face(ldr,xs(n),ys(cur),'happy'):'')+'</svg>';
+    $('chLead').innerHTML='<div class="ct">'+(ldr?NAMES[ldr]+' leads by '+Math.abs(cur):'All tied up')+'</div>'+s2}
+  // race chart
+  {const H=190,top=Math.max(TARGET*1.08,t.nate+10,t.steph+10),ys=v=>H-20-(v/top)*(H-34);
+    const pth=p=>cum.map((c,i)=>(i?'L':'M')+xs(i).toFixed(1)+' '+ys(c[p]).toFixed(1)).join('');
+    const fy=ys(TARGET);
+    const lineStyle=p=>X?(p==='nate'?'<path d="'+pth(p)+'" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="'+pth(p)+'" fill="none" stroke="'+C[p]+'" stroke-width="6" stroke-dasharray="7 7" stroke-linejoin="round"/>'
+        :'<path d="'+pth(p)+'" fill="none" stroke="'+C[p]+'" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="'+pth(p)+'" fill="none" stroke="#f5c542" stroke-width="4" stroke-dasharray="0 12" stroke-linecap="round"/>')
+      :'<path d="'+pth(p)+'" fill="none" stroke="'+C[p]+'" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    const flag=X?'<rect x="'+(W-36)+'" y="'+(fy-26)+'" width="4" height="26" fill="#fff" stroke="'+mute+'" stroke-width=".5"/><path d="M'+(W-36)+' '+(fy-26)+'h4v4h-4zM'+(W-36)+' '+(fy-18)+'h4v4h-4zM'+(W-36)+' '+(fy-10)+'h4v4h-4z" fill="#c8232c"/><circle cx="'+(W-34)+'" cy="'+(fy-28)+'" r="3" fill="#f5c542"/>'
+      :'<path d="M'+(W-36)+' '+fy+'v-26" stroke="'+ink+'" stroke-width="1.5"/><path d="M'+(W-35)+' '+(fy-26)+'h14l-4 5 4 5h-14z" fill="'+C.nate+'"/>';
+    let ya=t.nate,yb=t.steph;let fN=ys(ya),fS=ys(yb);if(Math.abs(fN-fS)<30){const m=(fN+fS)/2;if(fN>=fS){fN=m+15;fS=m-15}else{fN=m-15;fS=m+15}}
+    let s3='<svg viewBox="0 0 '+W+' '+H+'" height="'+H+'" role="img" aria-label="Race to '+TARGET+'">'+deco(H)+
+      '<line x1="34" x2="'+(W-14)+'" y1="'+fy+'" y2="'+fy+'" stroke="'+mute+'" stroke-width="1.5" stroke-dasharray="6 4"/>'+
+      '<text x="36" y="'+(fy-6)+'" font-size="11" fill="'+mute+'" font-weight="600">'+TARGET+' · '+(X?'North Pole':'The Den')+'</text>'+flag+
+      '<line x1="34" x2="'+(W-44)+'" y1="'+(H-20)+'" y2="'+(H-20)+'" stroke="'+mute+'" stroke-width="1" opacity=".5"/>'+
+      '<text x="34" y="'+(H-5)+'" font-size="11" fill="'+mute+'">Round 1</text><text x="'+(W-44)+'" y="'+(H-5)+'" font-size="11" fill="'+mute+'" text-anchor="end">Round '+n+'</text>'+
+      lineStyle('nate')+lineStyle('steph')+
+      face('nate',xs(n)+20,fN,'happy')+face('steph',xs(n)+20,fS,'happy')+
+      '<text x="'+(xs(n)-4)+'" y="'+(ys(t.nate)+(t.nate>=t.steph?-8:16))+'" font-size="12" font-weight="800" text-anchor="end" fill="'+ink+'">'+t.nate+'</text>'+
+      '<text x="'+(xs(n)-4)+'" y="'+(ys(t.steph)+(t.steph>t.nate?-8:16))+'" font-size="12" font-weight="800" text-anchor="end" fill="'+ink+'">'+t.steph+'</text></svg>';
+    const need=p=>Math.max(0,TARGET-t[p]);
+    $('chRace').innerHTML='<div class="ct">First to '+TARGET+' wins the season</div>'+s3+'<div class="cs">Nate needs '+need('nate')+' · Steph needs '+need('steph')+'</div>'}}
+new ResizeObserver(()=>{clearTimeout(drawCharts.t);drawCharts.t=setTimeout(drawCharts,120)}).observe($('charts'));
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),1800)}
 
 const LEVELS=[[0,'Pup'],[40,'Prowler'],[120,'Hunter'],[250,'Alpha'],[450,'Timberwolf'],[750,'Legend of the North']];
 const ACH=[['hole','Hole in One','Solve on the first guess'],['sharp','Sharpshooter','Solve in 2'],['clutch','Clutch','Solve on the last guess'],['stump','Stumper','Your word goes unsolved'],['smith','Wordsmith','Set a 5-star word'],['streak','Hot Streak','3 solves in a row'],['pack','Pack Leader','10 solves'],['mara','Marathon','Play 25 rounds']];
 function pts(r){const s=stars(dec(r.code));return r.status==='won'?{to:other(r.setter),p:(7-r.guesses.length)*s}:r.status==='lost'?{to:r.setter,p:3*s}:{to:null,p:0}}
+const TARGET=150;
+const sOf=r=>r.season||1;
+function curSeason(){return rounds.length?sOf(rounds[rounds.length-1]):1}
+function seasonScore(s){const t={nate:0,steph:0},turns={nate:0,steph:0},cum=[{nate:0,steph:0}];
+  for(const r of rounds){if(sOf(r)!==s||r.status==='playing')continue;const x=pts(r);if(x.to)t[x.to]+=x.p;turns[other(r.setter)]++;cum.push({nate:t.nate,steph:t.steph})}return {t,turns,cum}}
+function champOf(s){const {t,turns}=seasonScore(s);if(turns.nate!==turns.steph||Math.max(t.nate,t.steph)<TARGET||t.nate===t.steph)return null;return t.nate>t.steph?'nate':'steph'}
+function seasonOver(){const last=rounds[rounds.length-1];return !!(last&&last.status!=='playing'&&champOf(sOf(last)))}
+function nextSeason(){return seasonOver()?curSeason()+1:curSeason()}
 function stats(){const o={};for(const p of ['nate','steph'])o[p]={pts:0,solves:0,tries:0,gr:0,played:0,run:0,best:0,a:new Set()};
   for(const r of rounds){if(r.status==='playing')continue;const g=other(r.setter),x=pts(r),G=o[g],S=o[r.setter],n=r.guesses.length;
     if(x.to)o[x.to].pts+=x.p;G.played++;S.played++;G.tries+=n;G.gr++;
@@ -388,14 +467,15 @@ function render(){
   if(!me){$('pick').classList.remove('hidden')}
   $('meTxt').textContent=me?'Playing as '+NAMES[me]:'No player picked';try{if(me)$('meAv').src=av(me)}catch(e){}$('meAv').classList.toggle('hidden',!me);
   $('plNate').classList.toggle('me',me==='nate');$('plSteph').classList.toggle('me',me==='steph');
-  const ST=stats();$('scNate').textContent=ST.nate.pts;$('scSteph').textContent=ST.steph.pts;$('lvNate').textContent=ST.nate.lv;$('lvSteph').textContent=ST.steph.lv;
+  const ST=stats(),CS=curSeason(),SS=seasonScore(CS);$('scNate').textContent=SS.t.nate;$('scSteph').textContent=SS.t.steph;$('lvNate').textContent=ST.nate.lv;$('lvSteph').textContent=ST.steph.lv;
   if(!loaded||!me)return;newAch(ST);
   $('trophy').innerHTML=['nate','steph'].map(p=>{const s=ST[p],pct=s.next?Math.round(100*(s.pts-s.base)/(s.next[0]-s.base)):100;
     return '<div class="tc"><div style="display:flex;gap:12px;align-items:center"><img class="tav" src="'+av(p)+'" alt=""><div><h3>'+NAMES[p]+'</h3><div class="lv">'+esc(s.lv)+'</div></div></div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="note" style="margin:0;text-align:left">'+(s.next?(s.next[0]-s.pts)+' pts to '+esc(s.next[1]):'Top level')+'</div>'+
     '<div class="st"><div><b>'+s.solves+'</b><span>solves</span></div><div><b>'+(s.gr?(s.tries/s.gr).toFixed(1):'–')+'</b><span>avg tries</span></div><div><b>'+s.best+'</b><span>best streak</span></div></div>'+
     '<div class="chips">'+ACH.map(a=>'<span class="chip '+(s.a.has(a[0])?'on':'off')+'" title="'+esc(a[2])+'" style="display:inline-flex;align-items:center">'+esc(a[1])+'</span>').join('')+'</div></div>'}).join('');
   const last=rounds[rounds.length-1];
-  $('roundLbl').textContent='R'+(last?(last.status==='playing'?last.n:last.n+1):1);
+  {const sd=rounds.filter(r=>sOf(r)===CS&&r.status!=='playing').length;$('roundLbl').textContent=seasonOver()?'S'+CS+' final':'R'+(sd+1);$('roundLbl').title='Season '+CS+', first to '+TARGET}
+  renderChamp();drawCharts();
   ['playView','setView','clue','bub','replyView','result'].forEach(id=>$(id).classList.add('hidden'));document.body.classList.remove('guessing');$('status').classList.remove('wait');
   const opp=other(me);$('oppAv').src=av(opp);$('oppAv').alt=NAMES[opp];$('setBtn').setAttribute('aria-label','Send to '+NAMES[opp]);$('status').classList.remove('hidden');$('result').classList.remove('slim');
   if(!last||last.status!=='playing'){
@@ -416,9 +496,9 @@ function render(){
   const done=rounds.filter(r=>r.status!=='playing').slice().reverse();
   const oppR=done.find(r=>other(r.setter)===opp),shownTop=last&&last.status!=='playing'&&last===oppR;
   if(oppR&&!shownTop){const w=dec(oppR.code),x=pts(oppR);$('opp').innerHTML='<h2>'+NAMES[opp]+'\'s last round</h2><div class="oppw">'+mini(oppR)+'<img class="tav" style="width:64px;height:64px" src="'+av(opp,oppR.status==='won'?'cheer':'sad')+'" alt=""><div><b style="text-transform:uppercase;letter-spacing:.08em">'+esc(w)+'</b> '+starTxt(stars(w))+'<br>'+(oppR.status==='won'?'Solved in '+oppR.guesses.length:'Missed it')+' · +'+x.p+' pts'+(x.to!==opp?' to '+NAMES[x.to]:'')+'</div></div>';$('opp').classList.remove('hidden')}else $('opp').classList.add('hidden');
-  $('hist').innerHTML=done.length?'<h2>History</h2><p class="note" style="text-align:left;margin:-4px 0 6px">Tap a round to see the guesses.</p>'+done.map(r=>{const g=other(r.setter);
+  $('hist').innerHTML=done.length?'<h2>History</h2><p class="note" style="text-align:left;margin:-4px 0 6px">Tap a round to see the guesses.</p>'+done.map((r,i)=>{const g=other(r.setter),dv=(i===0||sOf(done[i-1])!==sOf(r))&&rounds.some(x=>sOf(x)>1)?'<div class="sdiv">Season '+sOf(r)+(champOf(sOf(r))?' · '+NAMES[champOf(sOf(r))]+' won':'')+'</div>':'';
     const x=pts(r),w=dec(r.code),m=[r.msg&&NAMES[r.setter]+': '+r.msg,r.reply&&NAMES[g]+': '+r.reply].filter(Boolean).join(' · ');
-    return '<details><summary><div class="hi"><img class="sav" src="'+av(g,r.status==='won'?'cheer':'sad')+'" alt="'+NAMES[g]+' guessed"><div class="hw"><b>'+esc(w)+'</b> <span class="hs">'+starTxt(stars(w))+'</span>'+(m?'<span class="m">'+esc(m)+'</span>':'')+'</div><span class="hp">'+(r.status==='won'?r.guesses.length+'/6':'Missed')+' · +'+x.p+' pts'+(x.to!==g?' to '+NAMES[x.to]:'')+'</span></div>'+(rxHas(r)?'<div class="rxrow">'+rxHTML(r)+'</div>':'')+'</summary><div class="hb">'+mini(r)+rxWrap(r,true)+aiWrap(r)+'</div></details>'}).join(''):''}
+    return dv+'<details><summary><div class="hi"><img class="sav" src="'+av(g,r.status==='won'?'cheer':'sad')+'" alt="'+NAMES[g]+' guessed"><div class="hw"><b>'+esc(w)+'</b> <span class="hs">'+starTxt(stars(w))+'</span>'+(m?'<span class="m">'+esc(m)+'</span>':'')+'</div><span class="hp">'+(r.status==='won'?r.guesses.length+'/6':'Missed')+' · +'+x.p+' pts'+(x.to!==g?' to '+NAMES[x.to]:'')+'</span></div>'+(rxHas(r)?'<div class="rxrow">'+rxHTML(r)+'</div>':'')+'</summary><div class="hb">'+mini(r)+rxWrap(r,true)+aiWrap(r)+'</div></details>'}).join(''):''}
 function mini(r){const a=dec(r.code);return '<div class="mini">'+r.guesses.map(g=>{const s=score(g,a);return '<div class="mr">'+[...g].map((c,i)=>'<i class="'+s[i]+'">'+esc(c)+'</i>').join('')+'</div>'}).join('')+'</div>'}
 function bubble(s,p,clue){$('bub').innerHTML=(p?'<img src="'+av(p)+'" alt="">':'')+'<span>'+(s?esc(s):'')+(clue?'<span class="bc">Clue: '+esc(clue)+'</span>':'')+'</span>';$('bub').classList.remove('hidden')}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -460,7 +540,7 @@ $('setBtn').addEventListener('click',async()=>{
   if(!ALL.has(w))return $('setErr').textContent='That one isn\'t in the word list.';
   if(!db||busy)return;const last=rounds[rounds.length-1];if(last&&last.status==='playing')return;
   const n=last?last.n+1:1;busy=true;
-  try{await api('POST','',{n,setter:me,code:enc(w),clue:$('clueIn').value.trim().slice(0,60),msg:$('msgIn').value.trim().slice(0,80),guesses:[],status:'playing'});ping(n);await load();
+  try{await api('POST','',{n,setter:me,code:enc(w),clue:$('clueIn').value.trim().slice(0,60),msg:$('msgIn').value.trim().slice(0,80),guesses:[],status:'playing',season:nextSeason()});ping(n);await load();
     $('secret').value='';$('clueIn').value='';$('msgIn').value='';$('setStars').textContent='';$('setErr').textContent='';toast('Sent to '+NAMES[other(me)])}
   catch(e){$('setErr').textContent='Could not save. Check your connection.'}
   busy=false});
