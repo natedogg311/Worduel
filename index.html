@@ -361,7 +361,11 @@ document.addEventListener('click',async e=>{const o=e.target.closest('.aio');if(
 function renderChamp(){const el=$('champ');if(!loaded||!me){el.classList.add('hidden');return}
   const champsTxt=[];for(let s=1;s<=curSeason();s++){const c=champOf(s);if(c&&!(s===curSeason()&&!seasonOver()))champsTxt.push('Season '+s+': <b>'+NAMES[c]+'</b> ('+seasonScore(s).t[c]+'–'+seasonScore(s).t[other(c)]+')')}
   const ch=$('champsLine');if(ch){ch.innerHTML=champsTxt.length?'Champions · '+champsTxt.join(' · '):'';ch.classList.toggle('hidden',!champsTxt.length)}
-  if(!seasonOver()){el.classList.add('hidden');return}
+  if(!seasonOver()){const mp=matchPoint();if(!mp){el.classList.add('hidden');return}
+    if(mp.tie){el.innerHTML='<h2>Tied at '+mp.t.nate+'!</h2><p>Sudden death: the next pair of rounds decides it.</p>'}
+    else{const b=mp.behind,l=mp.lead,last=rounds[rounds.length-1],live=last&&last.status==='playing';
+      el.innerHTML='<img src="'+av(l,'cheer')+'" alt=""><h2>'+NAMES[l]+' hit '+mp.t[l]+'!</h2><p>Final round: '+(b===me?'you get':NAMES[b]+' gets')+' one last turn to answer.</p><div class="fs">'+NAMES[b]+' needs '+mp.need+' to win</div><p>'+(mp.need-1)+' ties it and forces sudden death. Less, and '+NAMES[l]+' wins Season '+curSeason()+'.</p>'+(live?'':'<p style="margin-top:6px">'+NAMES[l]+' picks the final word.</p>')}
+    el.classList.remove('hidden');return}
   const s=curSeason(),c=champOf(s),sc=seasonScore(s).t,isMe=c===me;
   el.innerHTML='<img src="'+av(c,'cheer')+'" alt=""><h2>'+(skin==='xmas'?'Merry champion!':'Leader of the pack!')+'</h2><p>Season '+s+' champion</p><div class="fs">'+NAMES[c]+' '+sc[c]+' · '+NAMES[other(c)]+' '+sc[other(c)]+'</div>'+
     (isMe?'<p>You pick the theme for Season '+(s+1)+':</p><div class="skins" style="margin:8px 0">'+Object.keys(SKINS).map(k=>'<button data-s="'+k+'" class="'+(k===skin?'on':'')+'">'+SKINS[k][0]+'</button>').join('')+'</div>':'<p>'+NAMES[c]+' picks the theme for Season '+(s+1)+'.</p>')+
@@ -431,6 +435,8 @@ function seasonScore(s){const t={nate:0,steph:0},turns={nate:0,steph:0},cum=[{na
   for(const r of rounds){if(sOf(r)!==s||r.status==='playing')continue;const x=pts(r);if(x.to)t[x.to]+=x.p;turns[other(r.setter)]++;cum.push({nate:t.nate,steph:t.steph})}return {t,turns,cum}}
 function champOf(s){const {t,turns}=seasonScore(s);if(turns.nate!==turns.steph||Math.max(t.nate,t.steph)<TARGET||t.nate===t.steph)return null;return t.nate>t.steph?'nate':'steph'}
 function seasonOver(){const last=rounds[rounds.length-1];return !!(last&&last.status!=='playing'&&champOf(sOf(last)))}
+function matchPoint(){const s=curSeason(),{t,turns}=seasonScore(s);if(seasonOver())return null;const hi=t.nate>=t.steph?'nate':'steph';
+  if(Math.max(t.nate,t.steph)<TARGET)return null;if(turns.nate===turns.steph)return {tie:true,t};const behind=turns.nate<turns.steph?'nate':'steph';return {behind,lead:other(behind),need:t[other(behind)]-t[behind]+1,t}}
 function nextSeason(){return seasonOver()?curSeason()+1:curSeason()}
 function stats(){const o={};for(const p of ['nate','steph'])o[p]={pts:0,solves:0,tries:0,gr:0,played:0,run:0,best:0,a:new Set()};
   for(const r of rounds){if(r.status==='playing')continue;const g=other(r.setter),x=pts(r),G=o[g],S=o[r.setter],n=r.guesses.length;
@@ -474,7 +480,7 @@ function render(){
     '<div class="st"><div><b>'+s.solves+'</b><span>solves</span></div><div><b>'+(s.gr?(s.tries/s.gr).toFixed(1):'–')+'</b><span>avg tries</span></div><div><b>'+s.best+'</b><span>best streak</span></div></div>'+
     '<div class="chips">'+ACH.map(a=>'<span class="chip '+(s.a.has(a[0])?'on':'off')+'" title="'+esc(a[2])+'" style="display:inline-flex;align-items:center">'+esc(a[1])+'</span>').join('')+'</div></div>'}).join('');
   const last=rounds[rounds.length-1];
-  {const sd=rounds.filter(r=>sOf(r)===CS&&r.status!=='playing').length;$('roundLbl').textContent=seasonOver()?'S'+CS+' final':'R'+(sd+1);$('roundLbl').title='Season '+CS+', first to '+TARGET}
+  {const sd=rounds.filter(r=>sOf(r)===CS&&r.status!=='playing').length;$('roundLbl').textContent=seasonOver()?'S'+CS+' final':matchPoint()?'Final':'R'+(sd+1);$('roundLbl').title='Season '+CS+', first to '+TARGET}
   renderChamp();drawCharts();
   ['playView','setView','clue','bub','replyView','result'].forEach(id=>$(id).classList.add('hidden'));document.body.classList.remove('guessing');$('status').classList.remove('wait');
   const opp=other(me);$('oppAv').src=av(opp);$('oppAv').alt=NAMES[opp];$('setBtn').setAttribute('aria-label','Send to '+NAMES[opp]);$('status').classList.remove('hidden');$('result').classList.remove('slim');
