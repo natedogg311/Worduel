@@ -101,7 +101,8 @@ body:not(.guessing) .board{width:min(100%,340px)!important}
 .champ img{width:96px;height:96px;border-radius:50%;border:4px solid var(--acc)}.champ h2{margin:8px 0 2px;font-size:24px;line-height:1.1}.champ p{margin:2px 0;color:var(--mute);font-size:14px}.champ .fs{font-size:20px;font-weight:800;color:var(--ink);margin:6px 0}
 .champs{font-size:14px;color:var(--mute);margin:4px 0 10px}.champs b{color:var(--ink)}
 .sdiv{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--mute);padding:14px 0 4px;border-top:1px solid var(--line);text-transform:uppercase}
-.note{text-align:center;color:var(--mute);font-size:14px;margin-top:12px}
+.shrow{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}.shrow .sh{margin-bottom:8px}.tog{display:flex;background:var(--soft);border-radius:18px;padding:3px;margin-bottom:8px}.tog button{min-height:32px;padding:0 12px;border-radius:15px;background:none;color:var(--mute);font-size:13px;font-weight:600}.tog button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.chips{margin-top:2px}.note{text-align:center;color:var(--mute);font-size:14px;margin-top:12px}
 </style>
 <main class="wrap">
 <style>.alerts{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:14px}
@@ -202,7 +203,7 @@ body:not(.guessing) .board{width:min(100%,340px)!important}
   <section class="opp hidden" id="opp"></section>
   <h2 class="sh" id="raceH">Season 1 race to 150</h2>
   <section class="charts" id="charts"><div class="chl" id="chLead"></div><div class="chl" id="chRace"></div></section>
-  <h2 class="sh">Standings</h2>
+  <div class="shrow"><h2 class="sh">Standings</h2><div class="tog" id="statTog"><button data-v="season" class="on">This season</button><button data-v="all">All time</button></div></div>
   <p class="champs hidden" id="champsLine"></p>
   <section class="trophy" id="trophy"></section>
   <section class="hist" id="hist"></section>
@@ -215,7 +216,7 @@ body:not(.guessing) .board{width:min(100%,340px)!important}
       <li><b>Solve it:</b> (7 minus your guesses) × the word's stars. A 3-star word in 2 guesses = 15 pts.</li>
       <li><b>Stump them:</b> if they miss, the setter gets 3 pts per star.</li>
       <li><b>Stars:</b> 1 to 5 by how rare the word and its letters are. Hidden from the guesser until the round ends.</li>
-      <li><b>Levels:</b> Pup, Prowler (40), Hunter (120), Alpha (250), Timberwolf (450), Legend of the North (750).</li>
+      <li><b>Season:</b> first to 150 wins, with equal turns. A tie at the end goes to sudden death.</li>
     </ul>
   </details>
 </main>
@@ -426,7 +427,7 @@ new ResizeObserver(()=>{clearTimeout(drawCharts.t);drawCharts.t=setTimeout(drawC
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),1800)}
 
 const LEVELS=[[0,'Pup'],[40,'Prowler'],[120,'Hunter'],[250,'Alpha'],[450,'Timberwolf'],[750,'Legend of the North']];
-const ACH=[['hole','Hole in One','Solve on the first guess'],['sharp','Sharpshooter','Solve in 2'],['clutch','Clutch','Solve on the last guess'],['stump','Stumper','Your word goes unsolved'],['smith','Wordsmith','Set a 5-star word'],['streak','Hot Streak','3 solves in a row'],['pack','Pack Leader','10 solves'],['mara','Marathon','Play 25 rounds']];
+const ACH=[['hole','Hole in One','Solve on the first guess'],['sharp','Sharpshooter','Solve in 2'],['clutch','Clutch','Solve on the last guess'],['stump','Stumper','Your word goes unsolved'],['smith','Wordsmith','Set a 5-star word'],['streak','Hot Streak','3 solves in a row'],['pack','Double Digits','10 solves'],['mara','Marathon','Play 25 rounds']];
 function pts(r){const s=stars(dec(r.code));return r.status==='won'?{to:other(r.setter),p:(7-r.guesses.length)*s}:r.status==='lost'?{to:r.setter,p:3*s}:{to:null,p:0}}
 const TARGET=150;
 const sOf=r=>r.season||1;
@@ -438,9 +439,9 @@ function seasonOver(){const last=rounds[rounds.length-1];return !!(last&&last.st
 function matchPoint(){const s=curSeason(),{t,turns}=seasonScore(s);if(seasonOver())return null;const hi=t.nate>=t.steph?'nate':'steph';
   if(Math.max(t.nate,t.steph)<TARGET)return null;if(turns.nate===turns.steph)return {tie:true,t};const behind=turns.nate<turns.steph?'nate':'steph';return {behind,lead:other(behind),need:t[other(behind)]-t[behind]+1,t}}
 function nextSeason(){return seasonOver()?curSeason()+1:curSeason()}
-function stats(){const o={};for(const p of ['nate','steph'])o[p]={pts:0,solves:0,tries:0,gr:0,played:0,run:0,best:0,a:new Set()};
-  for(const r of rounds){if(r.status==='playing')continue;const g=other(r.setter),x=pts(r),G=o[g],S=o[r.setter],n=r.guesses.length;
-    if(x.to)o[x.to].pts+=x.p;G.played++;S.played++;G.tries+=n;G.gr++;
+function stats(season){const o={};for(const p of ['nate','steph'])o[p]={pts:0,solves:0,tries:0,gr:0,played:0,run:0,best:0,a:new Set()};
+  for(const r of rounds){if(r.status==='playing'||(season&&sOf(r)!==season))continue;const g=other(r.setter),x=pts(r),G=o[g],S=o[r.setter],n=r.guesses.length;
+    if(x.to)o[x.to].pts+=x.p;if(x.to===g)G.gp=(G.gp||0)+x.p;G.played++;S.played++;G.tries+=n;G.gr++;
     if(r.status==='won'){G.solves++;G.run++;G.best=Math.max(G.best,G.run);if(n===1)G.a.add('hole');if(n===2)G.a.add('sharp');if(n===6)G.a.add('clutch')}else{G.run=0;S.a.add('stump')}
     if(stars(dec(r.code))===5)S.a.add('smith')}
   for(const p in o){const s=o[p];if(s.best>=3)s.a.add('streak');if(s.solves>=10)s.a.add('pack');if(s.played>=25)s.a.add('mara');
@@ -475,10 +476,12 @@ function render(){
   $('plNate').classList.toggle('me',me==='nate');$('plSteph').classList.toggle('me',me==='steph');
   const ST=stats(),CS=curSeason(),SS=seasonScore(CS);$('scNate').textContent=SS.t.nate;$('scSteph').textContent=SS.t.steph;$('lvNate').textContent=ST.nate.lv;$('lvSteph').textContent=ST.steph.lv;
   if(!loaded||!me)return;newAch(ST);
-  $('trophy').innerHTML=['nate','steph'].map(p=>{const s=ST[p],pct=s.next?Math.round(100*(s.pts-s.base)/(s.next[0]-s.base)):100;
-    return '<div class="tc"><div style="display:flex;gap:12px;align-items:center"><img class="tav" src="'+av(p)+'" alt=""><div><h3>'+NAMES[p]+'</h3><div class="lv">'+esc(s.lv)+'</div></div></div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="note" style="margin:0;text-align:left">'+(s.next?(s.next[0]-s.pts)+' pts to '+esc(s.next[1]):'Top level')+'</div>'+
-    '<div class="st"><div><b>'+s.solves+'</b><span>solves</span></div><div><b>'+(s.gr?(s.tries/s.gr).toFixed(1):'–')+'</b><span>avg tries</span></div><div><b>'+s.best+'</b><span>best streak</span></div></div>'+
-    '<div class="chips">'+ACH.map(a=>'<span class="chip '+(s.a.has(a[0])?'on':'off')+'" title="'+esc(a[2])+'" style="display:inline-flex;align-items:center">'+esc(a[1])+'</span>').join('')+'</div></div>'}).join('');
+  const SV=statView==='season'?stats(CS):ST;
+  $('trophy').innerHTML=['nate','steph'].map(p=>{const s=SV[p];
+    return '<div class="tc"><div style="display:flex;gap:12px;align-items:center"><img class="tav" src="'+av(p)+'" alt=""><div><h3>'+NAMES[p]+'</h3><div class="lv">'+(s.gr?s.solves+' of '+s.gr+' solved':'No turns yet')+'</div></div></div>'+
+    '<div class="st st4"><div><b>'+(s.gr?(s.tries/s.gr).toFixed(1):'–')+'</b><span>avg tries</span></div><div><b>'+(s.gr?((s.gp||0)/s.gr).toFixed(1):'–')+'</b><span>avg pts per turn</span></div><div><b>'+s.best+'</b><span>best streak</span></div></div>'+
+    '<div class="chips">'+ACH.map(a=>'<span class="chip '+(ST[p].a.has(a[0])?'on':'off')+'" title="'+esc(a[2])+'" style="display:inline-flex;align-items:center">'+esc(a[1])+'</span>').join('')+'</div></div>'}).join('');
+  document.querySelectorAll('#statTog button').forEach(b=>b.classList.toggle('on',b.dataset.v===statView));$('statTog').querySelector('[data-v=season]').textContent='Season '+CS;
   const last=rounds[rounds.length-1];
   {const sd=rounds.filter(r=>sOf(r)===CS&&r.status!=='playing').length;$('roundLbl').textContent=seasonOver()?'S'+CS+' final':matchPoint()?'Final':'R'+(sd+1);$('roundLbl').title='Season '+CS+', first to '+TARGET}
   renderChamp();drawCharts();
@@ -604,6 +607,7 @@ $('testBtn').addEventListener('click',async()=>{$('testBtn').disabled=true;try{
   if(t2&&t2.sent){await diag();$('alDiag').textContent='Alerts are on for '+NAMES[me]+'. Test sent at '+tm+'.'}else diag('Signed up, but the test alert did not send')}
   catch(e){diag('Alert setup failed: '+(e&&e.message||e))}finally{$('testBtn').disabled=false;alertsUI()}});
 setTimeout(diag,1500);
+let statView='season';$('statTog').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;statView=b.dataset.v;render()});
 let fails=0;
 async function load(){try{const d=await api('GET','?select=*&order=n');fails=0;
   if(animating)return;const sig=JSON.stringify(d);if(sig!==load.sig||!loaded){const prev=rounds[rounds.length-1];load.sig=sig;rounds=d.map(r=>({...r,guesses:r.guesses||[]}));
