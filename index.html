@@ -102,7 +102,8 @@ body:not(.guessing) .board{width:min(100%,340px)!important}
 .champs{font-size:14px;color:var(--mute);margin:4px 0 10px}.champs b{color:var(--ink)}
 .sdiv{font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--mute);padding:14px 0 4px;border-top:1px solid var(--line);text-transform:uppercase}
 .shrow{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}.shrow .sh{margin-bottom:8px}.tog{display:flex;background:var(--soft);border-radius:18px;padding:3px;margin-bottom:8px}.tog button{min-height:32px;padding:0 12px;border-radius:15px;background:none;color:var(--mute);font-size:13px;font-weight:600}.tog button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
-.chips{margin-top:2px}.note{text-align:center;color:var(--mute);font-size:14px;margin-top:12px}
+.chips{margin-top:2px}.usedw{display:block;color:var(--coral);font-weight:600;margin-top:2px}
+.note{text-align:center;color:var(--mute);font-size:14px;margin-top:12px}
 </style>
 <main class="wrap">
 <style>.alerts{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:14px;font-size:14px}
@@ -537,17 +538,24 @@ $('kb').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)k
 document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey)return;
   const k=e.key==='Enter'?'enter':e.key==='Backspace'?'back':e.key.toLowerCase();if(k==='enter'||k==='back'||/^[a-z]$/.test(k)){e.preventDefault();key(k)}});
 
-$('suggest').addEventListener('click',()=>{$('secret').value=COMMON[Math.floor(Math.random()*COMMON.length)].toUpperCase();$('setErr').textContent='';showStars()});
+$('suggest').addEventListener('click',()=>{{const usedS=new Set(rounds.map(r=>dec(r.code)));let w2,k=0;do{w2=COMMON[Math.floor(Math.random()*COMMON.length)]}while(usedS.has(w2)&&k++<50);$('secret').value=w2.toUpperCase()}$('setErr').textContent='';showStars()});
 $('quick').addEventListener('click',e=>{if(e.target.classList.contains('chip'))$('replyIn').value=e.target.textContent});
 $('replyBtn').addEventListener('click',async()=>{const last=rounds[rounds.length-1],v=$('replyIn').value.trim().slice(0,80);if(!v||busy||!last)return;busy=true;
   try{await api('PATCH','?n=eq.'+last.n,{reply:v});ping(last.n);$('replyIn').value='';await load();toast('Sent')}catch(e){toast('Could not send')}busy=false});
-function showStars(){const w=$('secret').value.toLowerCase();if(w.length===5&&ALL.has(w)){const s=stars(w);$('setStars').innerHTML='<b>'+starTxt(s)+'</b> · worth up to '+6*s+' · you get '+3*s+' if it stumps'}else $('setStars').textContent=''}
+function usedBefore(w){return rounds.filter(r=>dec(r.code)===w)}
+function usedTxt(r){const d=r.created_at?new Date(r.created_at).toLocaleDateString([],{month:'short',day:'numeric'}):'',g=other(r.setter);
+  return NAMES[r.setter]+' used it'+(d?' on '+d:'')+(rounds.some(x=>sOf(x)>1)?' (Season '+sOf(r)+')':'')+'. '+(r.status==='won'?NAMES[g]+' solved it in '+r.guesses.length:r.status==='lost'?NAMES[g]+' missed it':'Still in play')+'.'}
+function showStars(){const w=$('secret').value.toLowerCase();if(w.length===5&&ALL.has(w)){const s=stars(w),u=usedBefore(w);$('setStars').innerHTML='<b>'+starTxt(s)+'</b> · worth up to '+6*s+' · you get '+3*s+' if it stumps'+(u.length?'<span class="usedw">Used before: '+esc(usedTxt(u[u.length-1]))+'</span>':'')}else $('setStars').textContent=''}
+function askUsed(w,u){return new Promise(res=>{const o=document.createElement('div');o.className='ov';
+  o.innerHTML='<div class="panel"><h2>'+esc(w.toUpperCase())+' was used before</h2><p class="note" style="margin:6px 0 0">'+u.map(r=>esc(usedTxt(r))).join('<br>')+'</p><p style="margin:10px 0 0;font-weight:600">Still want to use it?</p><div class="btns"><button class="sec" data-a="0">Pick another</button><button class="pri" data-a="1">Use it anyway</button></div></div>';
+  o.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b&&e.target!==o)return;o.remove();res(b?b.dataset.a==='1':false)});document.body.appendChild(o)})}
 $('secret').addEventListener('input',e=>{e.target.value=e.target.value.replace(/[^a-z]/gi,'').slice(0,5);showStars()});
 $('setBtn').addEventListener('click',async()=>{
   const w=$('secret').value.toLowerCase().trim();
   if(w.length!==5)return $('setErr').textContent='It has to be exactly 5 letters.';
   if(!ALL.has(w))return $('setErr').textContent='That one isn\'t in the word list.';
   if(!db||busy)return;const last=rounds[rounds.length-1];if(last&&last.status==='playing')return;
+  const u=usedBefore(w);if(u.length&&!(await askUsed(w,u))){$('secret').focus();$('secret').select();return}
   const n=last?last.n+1:1;busy=true;
   try{await api('POST','',{n,setter:me,code:enc(w),clue:$('clueIn').value.trim().slice(0,60),msg:$('msgIn').value.trim().slice(0,80),guesses:[],status:'playing',season:nextSeason()});ping(n);await load();
     $('secret').value='';$('clueIn').value='';$('msgIn').value='';$('setStars').textContent='';$('setErr').textContent='';toast('Sent to '+NAMES[other(me)])}
